@@ -276,6 +276,11 @@ body{overscroll-behavior-y:none}
 .stick{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--bg) 95%,transparent)}
 .hbtns{display:flex;gap:10px;margin:0 0 18px}
 .hbtns .btn{padding:12px 22px;font-size:15px}
+.acv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+.cover-mode .vis canvas.acv{display:block}
+.cover i{animation:none!important}
+.anihint{display:none;margin:8px 0 0;font-size:12px;color:var(--mute)}
+body.cover-mode .anihint{display:block}
 </style>
 </head>
 <body class="tab-home">
@@ -284,8 +289,9 @@ body{overscroll-behavior-y:none}
 <section class="home" id="home" aria-label="Home"><h2 class="hello" id="hello"></h2><div id="hero"></div><div class="hbtns"><button class="btn" id="hplay">▶ Riproduci</button><button class="btn ghost" id="hshuf">Casuale</button></div><div class="tiles" id="tiles"></div><div id="recent"><h3>Aggiunti di recente</h3><div class="shelf" id="shelf"></div></div><p class="hint" id="hhint">La tua musica comparirà qui. Vai su Libreria e tocca «Aggiungi file».</p></section>
 <section class="srch" id="srch" aria-label="Cerca"><h2 class="hello">Cerca</h2><div class="sbox"><input id="q" type="search" placeholder="Titolo o artista" aria-label="Cerca un brano" autocomplete="off" enterkeyhint="search"><button class="xclr" id="qx" hidden aria-label="Cancella la ricerca">×</button></div><ul id="res"></ul><p class="hint" id="rh"></p></section>
 <section class="stage" aria-label="Riproduzione"><button class="npx" id="npx" aria-label="Chiudi il lettore"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-<div class="vis"><canvas id="cv" aria-hidden="true"></canvas><div class="disc"><div class="label"></div></div><div class="cover"><i></i></div></div>
+<div class="vis"><canvas id="cv" aria-hidden="true"></canvas><div class="disc"><div class="label"></div></div><div class="cover"><i></i><canvas class="acv" id="acv" width="400" height="400" role="img" aria-label="Copertina animata: tocca per cambiare animazione"></canvas></div></div>
 <div class="view" role="group" aria-label="Vista"><button class="chip" id="vd" aria-pressed="true">Disco</button><button class="chip" id="vc" aria-pressed="false">Copertina</button></div>
+<p class="anihint" id="ah">Tocca la copertina per cambiare animazione</p>
 <h1 id="title">Nessun brano</h1>
 <p class="sub" id="artist">Aggiungi dei file per iniziare</p>
 <div class="seekrow"><span id="t0">0:00</span><input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Posizione nel brano"><span id="t1">0:00</span></div>
@@ -356,7 +362,7 @@ el.title.textContent=t?t.title:"Nessun brano";
 el.artist.textContent=t?(t.artist||"Artista sconosciuto"):"Aggiungi dei file per iniziare";
 const lb=$(".label");lb.style.backgroundImage=t&&t.cover?"url("+t.cover+")":"";lb.classList.toggle("art",!!(t&&t.cover));
 $(".cover i").style.backgroundImage=t&&t.cover?"url("+t.cover+")":"";
-bgFor(t);miniUi(t);
+bgFor(t);miniUi(t);acvLoad(t);
 if(t&&"mediaSession"in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,artwork:t.cover?[{src:t.cover}]:[]})}catch(e){}}
 function render(){
 el.list.replaceChildren();
@@ -408,7 +414,7 @@ if(shuffle&&tracks.length>1){do n=Math.floor(Math.random()*tracks.length);while(
 else if(n>=tracks.length){if(auto&&repeat===0){load(0,false);return}n=0}
 load(n,true)}
 function prev(){if(!tracks.length)return;if(audio.currentTime>3||cur<=0){audio.currentTime=0;return}load(cur-1,true)}
-function draw(){if(!document.body.classList.contains("npo"))return;
+function draw(){if(!document.body.classList.contains("npo"))return;aniKick();
 const c=el.cv,g=c.getContext("2d"),S=c.width,m=S/2,r0=S*.34,max=S*.14,N=72;
 g.clearRect(0,0,S,S);
 if(an&&!audio.paused)an.getByteFrequencyData(data);else if(data)data.fill(0);
@@ -539,9 +545,9 @@ if(!t.pal){bg.classList.remove("on");return}
 if(tracks[cur]!==t)return;
 [...bg.children].forEach((b,i)=>b.style.setProperty("--c","rgb("+t.pal[i].join(",")+")"));
 bg.classList.add("on")}
-function setView(c){document.body.classList.toggle("cover-mode",c);$("#vd").setAttribute("aria-pressed",!c);$("#vc").setAttribute("aria-pressed",c);try{localStorage.setItem("gv",c?"c":"d")}catch(e){}}
+function setView(c){document.body.classList.toggle("cover-mode",c);aniKick();$("#vd").setAttribute("aria-pressed",!c);$("#vc").setAttribute("aria-pressed",c);try{localStorage.setItem("gv",c?"c":"d")}catch(e){}}
 $("#vd").onclick=()=>setView(false);$("#vc").onclick=()=>setView(true);
-try{if(localStorage.getItem("gv")==="c")setView(true)}catch(e){}
+try{if(localStorage.getItem("gv")!=="d")setView(true)}catch(e){}
 let sel=null,armed=0;
 const selb=$("#selb"),sela=$("#sela"),seld=$("#seld"),selp=$("#selp"),smu=$("#smu"),smd=$("#smd");
 function selUi(){selb.textContent=sel?"Salva":"Modifica";selb.classList.toggle("ghost",!sel);$("#disc").hidden=!sel;$("#add").hidden=!!sel;$("#eh").hidden=!sel;$("#eh").textContent=$("#lq").value.trim()?"Ricerca attiva: spunta i brani e usa «Verso l’alto» o «Verso il basso». Per trascinare, svuota la ricerca.":"Trascina ≡ per spostare: i brani spuntati si muovono insieme.";$("#undo").hidden=!hist.length;sela.hidden=seld.hidden=selp.hidden=smu.hidden=smd.hidden=!sel;if(sel){smu.disabled=smd.disabled=!sel.size;selp.replaceChildren(new Option("Aggiungi a playlist…",""));lists.forEach((p,k)=>{if(k&&p.tracks!==lists[pl].tracks)selp.append(new Option(p.name,k))});selp.options[0].text=selp.options.length<2?"Nessun’altra playlist":"Aggiungi a playlist…";selp.disabled=selp.options.length<2||!sel.size;seld.textContent=(armed===sel.size&&sel.size?"Conferma: elimina ":"Elimina ")+"("+sel.size+")";seld.disabled=!sel.size}}
@@ -870,6 +876,39 @@ for(const t of lists[0].tracks){if(t.cb&&t.cb.size>60000){const sm=await small(t
 if(olds.length){render();setTimeout(()=>olds.forEach(u=>URL.revokeObjectURL(u)),1500)}}
 $("#hplay").onclick=()=>{if(!lists[0].tracks.length){setTab("lib");return}tracks=lists[0].tracks;load(0,true)};
 $("#hshuf").onclick=()=>{const L=lists[0].tracks;if(!L.length){setTab("lib");return}shuffle=true;el.sh.setAttribute("aria-pressed","true");nextT=null;tracks=L;let n=0;do n=Math.floor(Math.random()*L.length);while(L.length>1&&n===cur);load(n,true)};
+var arf=0;
+const acv=$("#acv"),ax=acv.getContext("2d"),ANI=["Zoom e luce","Liquido","Aurora","Particelle"];
+let aimg=null,apal=[[84,86,255],[162,75,255],[255,176,32]],asty=0,ase=1,aseeds=[],arip=null,alast=0;
+const hsh=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+const rgbs=c=>"rgb("+c.join(",")+")",fr=x=>x-Math.floor(x);
+function aniGet(t){let m={};try{m=JSON.parse(localStorage.getItem("gani")||"{}")}catch(e){}return m[t.key]!==undefined?m[t.key]:hsh(t.key)%ANI.length}
+function aniSet(t,v){let m={};try{m=JSON.parse(localStorage.getItem("gani")||"{}")}catch(e){}m[t.key]=v;try{localStorage.setItem("gani",JSON.stringify(m))}catch(e){}}
+function lowE(){if(audio.paused)return 0;if(an&&data){let s=0;for(let i=0;i<8;i++)s+=data[i];return s/2040}return .25+.2*Math.sin(performance.now()/476)}
+function acvLoad(t){
+aimg=null;if(!t){aniKick();return}
+asty=aniGet(t);ase=hsh(t.key)%1000/10;aseeds=Array.from({length:26},(_,i)=>hsh(t.key+"|"+i)/4294967295);
+if(t.pal)apal=t.pal;
+if(t.cover){const im=new Image();im.onload=()=>{if(tracks[cur]===t){aimg=im;aniKick()}};im.src=t.cover;if(!t.pal)palette(t.cover).then(p=>{if(p){t.pal=p;if(tracks[cur]===t)apal=p}})}
+aniKick()}
+function aniKick(){if(!arf)arf=requestAnimationFrame(aniFrame)}
+function aniFrame(ts){
+arf=0;
+const b=document.body.classList;
+if(!b.contains("npo")||!b.contains("cover-mode")||document.hidden)return;
+if(ts-alast>=33){alast=ts;aniDraw(ts/1000)}
+if(!audio.paused||arip)arf=requestAnimationFrame(aniFrame)}
+function aniDraw(t){
+const g=ax,W=acv.width,H=acv.height,P=lowE(),s=asty,im=aimg;
+g.globalCompositeOperation="source-over";g.clearRect(0,0,W,H);
+if(!im){const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,rgbs(apal[0]));gr.addColorStop(1,rgbs(apal[1]));g.fillStyle=gr;g.fillRect(0,0,W,H)}
+else if(s===1){const n=40,sh=im.height/n,dh=H/n,z=1.12;for(let i=0;i<n;i++){const dx=Math.sin(t*1.3+i*.35+ase)*(6+P*9);g.drawImage(im,0,i*sh,im.width,sh+1,-W*(z-1)/2+dx,i*dh,W*z,dh+1.5)}}
+else{const z=1.07+.05*Math.sin(t*.35)+P*.035,ox=Math.sin(t*.21+ase)*W*.02,oy=Math.cos(t*.27+ase)*H*.02;g.drawImage(im,-W*(z-1)/2+ox,-H*(z-1)/2+oy,W*z,H*z)}
+if(s===0){const x=((t*.14+ase/10)%1.8-.4)*W,gr=g.createLinearGradient(x-W*.3,0,x+W*.3,H);gr.addColorStop(0,"rgba(255,255,255,0)");gr.addColorStop(.5,"rgba(255,255,255,"+(.2+P*.15)+")");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,W,H)}
+else if(s===2){g.globalCompositeOperation="screen";for(let k=0;k<3;k++){const cx=W*(.5+.42*Math.sin(t*(.2+.07*k)+ase*(k+1))),cy=H*(.5+.42*Math.cos(t*(.25+.05*k)+k*2+ase)),r=W*(.6+.12*P),c=apal[k%apal.length],gr=g.createRadialGradient(cx,cy,0,cx,cy,r);gr.addColorStop(0,"rgba("+c.join(",")+",.55)");gr.addColorStop(1,"rgba("+c.join(",")+",0)");g.fillStyle=gr;g.fillRect(0,0,W,H)}}
+else if(s===3){g.globalCompositeOperation="lighter";for(let i=0;i<26;i++){const u=aseeds[i]||0,x=W*fr(u*7.13+t*.012*(1+i%5)),y=H*(1-fr(t*.045*(.5+u)+u*3)),r=W*(.014+.03*fr(u*13.7)),c=apal[i%apal.length];g.fillStyle="rgba("+c.join(",")+","+(.2+.2*P)+")";g.beginPath();g.arc(x,y,r*(1+P*.4),0,7);g.fill()}}
+g.globalCompositeOperation="source-over";
+if(arip){const k=(performance.now()-arip.t0)/900;if(k>=1)arip=null;else{g.strokeStyle="rgba(255,255,255,"+.75*(1-k)+")";g.lineWidth=5*(1-k)+1;g.beginPath();g.arc(arip.x,arip.y,k*W*.95,0,7);g.stroke();g.fillStyle="rgba(255,255,255,"+.12*(1-k)+")";g.fill()}}}
+acv.onclick=e=>{const r=acv.getBoundingClientRect(),k=acv.width/r.width;arip={x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k,t0:performance.now()};const t=tracks[cur];if(t){asty=(asty+1)%ANI.length;aniSet(t,asty);say("Animazione: "+ANI[asty])}aniKick()};
 function reorder(i,j){const V=lists[pl].tracks,t=tracks===V?tracks[cur]:null,x=V.splice(i,1)[0];V.splice(j,0,x);if(t)cur=V.indexOf(t);save();render()}
 function dragInitOld(hd,li,i){
 hd.addEventListener("pointerdown",e=>{
