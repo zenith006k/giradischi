@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Giradischi</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Giradischi">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FF2E93">
+<link rel="apple-touch-icon" href="icon.png">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+
+/* UI Polish: contrasto, controlli uniformi e fallback senza copertina */
+.app{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 178px)}
+.th{position:relative;align-items:center;justify-content:center}
+.th-ic{grid-column:1/-1;grid-row:1/-1;display:grid;place-items:center;color:rgba(255,255,255,.92)}
+.th-ic svg{width:22px;height:22px}
+#pth .th-ic svg{width:30px;height:30px}
+.where select,.sort select{min-height:34px;padding:6px 12px;border-radius:999px;font-size:13px}
+#lq{font-size:14px;padding:10px 14px}
+.tabs{background:color-mix(in srgb,var(--bg) 72%,transparent)}
+.mini{background:color-mix(in srgb,var(--surface) 88%,var(--bg))}
+
+</style>
+</head>
+<body class="tab-home">
+<div id="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+<main class="app">
+<section class="home" id="home" aria-label="Home"><h2 class="hello" id="hello"></h2><div id="hero"></div><div class="hbtns"><button class="btn" id="hplay">▶ Riproduci</button><button class="btn ghost" id="hshuf">Casuale</button></div><div class="tiles" id="tiles"></div><div id="recent"><h3>Aggiunti di recente</h3><div class="shelf" id="shelf"></div></div><p class="hint" id="hhint">La tua musica comparirà qui. Vai su Libreria e tocca «Aggiungi file».</p></section>
+<section class="srch" id="srch" aria-label="Cerca"><h2 class="hello">Cerca</h2><div class="sbox"><input id="q" type="search" placeholder="Titolo o artista" aria-label="Cerca un brano" autocomplete="off" enterkeyhint="search"><button class="xclr" id="qx" hidden aria-label="Cancella la ricerca">×</button></div><ul id="res"></ul><p class="hint" id="rh"></p></section>
+<section class="stage" aria-label="Riproduzione"><button class="npx" id="npx" aria-label="Chiudi il lettore"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+<div class="vis"><canvas id="cv" aria-hidden="true"></canvas><div class="disc"><div class="label"></div></div><div class="cover"><i></i><video id="cvid" muted loop playsinline autoplay hidden></video><canvas class="acv" id="acv" width="720" height="1560" role="img" aria-label="Copertina animata: tocca per cambiare animazione"></canvas></div></div>
+<div class="view" role="group" aria-label="Vista"><button class="chip" id="vd" aria-pressed="true">Disco</button><button class="chip" id="vc" aria-pressed="false">Copertina</button><button class="chip" id="vv" aria-label="Aggiungi un video come copertina animata">Video</button><input id="vfile" type="file" accept="video/*,image/gif" hidden></div>
+<p class="anihint" id="ah">Tocca la copertina per cambiare animazione</p>
+<div class="gp"><h1 id="title">Nessun brano</h1>
+<p class="sub" id="artist">Aggiungi dei file per iniziare</p>
+<div class="seekrow"><span id="t0">0:00</span><input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Posizione nel brano"><span id="t1">0:00</span></div>
+<div class="ctl">
+<button class="ic" id="sh" aria-label="Casuale" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+<button class="ic" id="prev" aria-label="Brano precedente"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zM20 6v12L9.5 12z"/></svg></button>
+<button class="ic play" id="play" aria-label="Riproduci"><svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+<button class="ic" id="next" aria-label="Brano successivo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM4 6l10.5 6L4 18z"/></svg></button>
+<button class="ic rep" id="rep" data-s="0" aria-label="Ripeti: no" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></button>
+</div>
+<label class="volrow"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/></svg><input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></label>
+<label class="volrow xf"><span id="xft">Mix tra i brani: spento</span><input id="xfs" type="range" min="0" max="30" step="1" value="0" aria-label="Durata del mix tra i brani in secondi"></label>
+<small class="xfn" id="xfn" hidden>Su iPhone, con il mix attivo la musica può fermarsi quando esci dall’app. Se succede, riporta il mix a 0.</small></div>
+</section>
+<section class="queue" aria-label="Coda di riproduzione">
+<header><h2>Libreria</h2><label class="where">Nuovi brani<select id="wh" aria-label="Dove mettere i nuovi brani"><option value="end">in fondo</option><option value="last">dopo l’ultimo modificato</option><option value="mid">al centro</option></select></label></header>
+<div class="np" id="np" hidden><input id="pn" maxlength="30" placeholder="Nome della playlist" aria-label="Nome della playlist"><button class="btn" id="mk">Crea</button><button class="btn ghost" id="nx">Annulla</button></div>
+<div class="plh" id="plh" hidden><div id="pth"></div><div class="pla"><b id="pln"></b><button class="btn ghost" id="pimg">Cambia immagine</button><button class="btn ghost" id="pimx" hidden>Rimuovi immagine</button></div></div><input id="pfile" type="file" accept="image/*" hidden>
+<button class="del" id="del" hidden>Elimina playlist</button>
+<label class="sort">Ordina per<select id="ord"><option value="">Scegli…</option><option value="t">Titolo A–Z</option><option value="a">Artista A–Z</option><option value="r">Più recenti prima</option><option value="o">Meno recenti prima</option></select></label>
+<div class="stick"><div class="pls" id="pls" role="group" aria-label="Scegli playlist"></div><div class="srow"><div class="sbox"><input id="lq" type="search" placeholder="Cerca nella playlist" aria-label="Cerca nella playlist" autocomplete="off"><button class="xclr" id="lqx" hidden aria-label="Cancella la ricerca">×</button></div><button class="ib" id="ju" aria-label="Vai all’inizio della lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11l6-6 6 6M6 19l6-6 6 6"/></svg></button><button class="ib" id="jd" aria-label="Vai alla fine della lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5l6 6 6-6M6 13l6 6 6-6"/></svg></button></div><div class="selbar"><button class="btn ghost" id="selb">Modifica</button><button class="btn" id="add">Aggiungi file</button><button class="btn ghost" id="undo" hidden>Annulla</button><button class="btn ghost" id="disc" hidden>Scarta</button><button class="btn ghost" id="sela" hidden>Tutti</button><button class="btn ghost" id="smu" hidden>Verso l’alto</button><button class="btn ghost" id="smd" hidden>Verso il basso</button><button class="btn danger" id="seld" hidden>Elimina</button><select id="selp" hidden aria-label="Aggiungi i brani selezionati a una playlist"></select></div></div>
+<p class="st" id="eh" hidden>Trascina ≡ per spostare: i brani spuntati si muovono insieme.</p>
+<p id="msg" role="status"></p>
+<p class="st" id="st" hidden></p>
+<button class="btn ghost" id="keep">Mantieni i brani</button>
+<details class="pd" id="pd" hidden><summary id="pds"></summary><p>Aggiungi di nuovo questi file con «Aggiungi file»: torneranno nelle loro playlist.</p><ul id="pdl"></ul></details>
+<ul id="list"></ul><div id="more"></div>
+<div class="empty" id="empty">Trascina qui i file audio o scegli dal dispositivo. I brani vengono salvati in questo browser, sul tuo dispositivo, e non vengono caricati da nessuna parte.</div>
+</section>
+</main>
+<div class="mini" id="mini" hidden role="button" tabindex="0" aria-label="Apri il lettore"><i class="mt" id="mt"></i><span class="mp"><i id="mpi"></i></span><span class="mx"><b id="mtt"></b><small id="mta"></small></span><button class="ic" id="mp" aria-label="Riproduci / pausa"><svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button><button class="ic" id="mn" aria-label="Brano successivo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM4 6l10.5 6L4 18z"/></svg></button></div>
+<nav class="tabs" aria-label="Navigazione"><button id="tHome" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button><button id="tSrch" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Cerca</span></button><button id="tLib" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 6l5 14"/></svg><span>Libreria</span></button></nav>
+<div class="jump" id="jump"><button id="jup" aria-label="Vai in cima alla lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14M12 19V9M6 14l6-6 6 6"/></svg></button><button id="jdn" aria-label="Vai in fondo alla lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19h14M12 5v10M6 10l6 6 6-6"/></svg></button></div>
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="sheet"><h3 id="dlgt"></h3><p id="dlgp"></p><div class="dlgb"><button class="btn" id="dlgy"></button><button class="btn ghost" id="dlgn"></button></div></div></div>
+<div class="dlg" id="shs" hidden role="dialog" aria-modal="true" aria-label="Scegli una playlist"><div class="sheet"><h3>Aggiungi a una playlist</h3><div id="shl"></div><button class="btn ghost" id="shx">Chiudi</button></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<input id="file" type="file" multiple hidden>
+<script>
+const stU=()=>{
+  const elSt=$("#st");
+  if(!elSt)return;
+  if(!db&&dberr){
+    elSt.hidden=false;
+    elSt.textContent="Salvataggio locale non disponibile ("+dberr+")";
+    return;
+  }
+  elSt.hidden=true;
+  elSt.textContent="";
+};
+function thumb(p){
+  const d=h("div","th"),c=p.tracks.map(t=>t.cover).filter(Boolean);
+  if(p.img){const i=h("i");i.style.cssText="grid-column:1/-1;grid-row:1/-1;background-image:url("+p.img+")";d.append(i);return d}
+  if(c.length>=4){c.slice(0,4).forEach(u=>{const i=h("i");i.style.backgroundImage="url("+u+")";d.append(i)});return d}
+  if(c.length){const i=h("i");i.style.cssText="grid-column:1/-1;grid-row:1/-1;background-image:url("+c[0]+")";d.append(i);return d}
+  const ic=h("span","th-ic");ic.setAttribute("aria-hidden","true");
+  ic.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+  d.append(ic);return d;
+}
+</script>
+</body>
+</html>
