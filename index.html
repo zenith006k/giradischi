@@ -346,12 +346,26 @@ body.ios:not(.gmix) .volrow:not(.xf){display:none}
 #lq{font-size:14px;padding:10px 14px}
 .tabs{background:color-mix(in srgb,var(--bg) 72%,transparent)}
 .mini{background:color-mix(in srgb,var(--surface) 88%,var(--bg))}
+.home-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 16px}
+.home-top .hello{margin:0}
+.set-btn{flex:none;width:42px;height:42px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(20,20,60,.1);transition:transform .2s var(--spring),background .2s}
+.set-btn:hover{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.set-btn:active{transform:scale(.92)}
+.set-btn svg{width:20px;height:20px}
+.set-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0 0 10px;padding:15px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);text-align:left;font:600 15px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;box-sizing:border-box}
+.set-opt:active{transform:scale(.98)}
+.set-val{color:var(--accent);font-weight:700;flex-shrink:0}
+html.no-dynbg{background-image:none!important}
+html.no-dynbg #bg{display:none!important}
+body.no-dynbg .vis::before{display:none!important}
+
+
 </style>
 </head>
 <body class="tab-home">
 <div id="bg" aria-hidden="true"><i></i><i></i><i></i></div>
 <main class="app">
-<section class="home" id="home" aria-label="Home"><h2 class="hello" id="hello"></h2><div id="hero"></div><div class="hbtns"><button class="btn" id="hplay">▶ Riproduci</button><button class="btn ghost" id="hshuf">Casuale</button></div><div class="tiles" id="tiles"></div><div id="recent"><h3>Aggiunti di recente</h3><div class="shelf" id="shelf"></div></div><p class="hint" id="hhint">La tua musica comparirà qui. Vai su Libreria e tocca «Aggiungi file».</p></section>
+<section class="home" id="home" aria-label="Home"><div class="home-top"><h2 class="hello" id="hello"></h2><button class="set-btn" id="setBtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="14" y2="6"/><line x1="18" y1="6" x2="20" y2="6"/><circle cx="16" cy="6" r="2"/><line x1="4" y1="12" x2="8" y2="12"/><line x1="12" y1="12" x2="20" y2="12"/><circle cx="10" cy="12" r="2"/><line x1="4" y1="18" x2="15" y2="18"/><line x1="19" y1="18" x2="20" y2="18"/><circle cx="17" cy="18" r="2"/></svg></button></div><div id="hero"></div><div class="hbtns"><button class="btn" id="hplay">▶ Riproduci</button><button class="btn ghost" id="hshuf">Casuale</button></div><div class="tiles" id="tiles"></div><div id="recent"><h3>Aggiunti di recente</h3><div class="shelf" id="shelf"></div></div><p class="hint" id="hhint">La tua musica comparirà qui. Vai su Libreria e tocca «Aggiungi file».</p></section>
 <section class="srch" id="srch" aria-label="Cerca"><h2 class="hello">Cerca</h2><div class="sbox"><input id="q" type="search" placeholder="Titolo o artista" aria-label="Cerca un brano" autocomplete="off" enterkeyhint="search"><button class="xclr" id="qx" hidden aria-label="Cancella la ricerca">×</button></div><ul id="res"></ul><p class="hint" id="rh"></p></section>
 <section class="stage" aria-label="Riproduzione"><button class="npx" id="npx" aria-label="Chiudi il lettore"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
 <div class="vis"><canvas id="cv" aria-hidden="true"></canvas><div class="disc"><div class="label"></div></div><div class="cover"><i></i><video id="cvid" muted loop playsinline autoplay hidden></video><canvas class="acv" id="acv" width="720" height="1560" role="img" aria-label="Copertina animata: tocca per cambiare animazione"></canvas></div></div>
@@ -393,6 +407,7 @@ body.ios:not(.gmix) .volrow:not(.xf){display:none}
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="sheet"><h3 id="dlgt"></h3><p id="dlgp"></p><div class="dlgb"><button class="btn" id="dlgy"></button><button class="btn ghost" id="dlgn"></button></div></div></div>
 <div class="dlg" id="shs" hidden role="dialog" aria-modal="true" aria-label="Scegli una playlist"><div class="sheet"><h3>Aggiungi a una playlist</h3><div id="shl"></div><button class="btn ghost" id="shx">Chiudi</button></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="dlg" id="sets" hidden role="dialog" aria-modal="true" aria-labelledby="setst"><div class="sheet"><h3 id="setst">Impostazioni</h3><button class="set-opt" id="optTheme" type="button"><span>Tema</span><span class="set-val" id="valTheme">Automatico</span></button><button class="set-opt" id="optReopen" type="button"><span>Apri il lettore quando torno nell’app</span><span class="set-val" id="valReopen">Sì</span></button><button class="set-opt" id="optDynBg" type="button"><span>Sfondo dinamico</span><span class="set-val" id="valDynBg">Sì</span></button><button class="btn ghost" id="setClose" type="button">Chiudi</button></div></div>
 <input id="file" type="file" multiple hidden>
 <script>
 const $=s=>document.querySelector(s);
@@ -534,7 +549,39 @@ $("#nx").onclick=()=>{el.np.hidden=true;el.pn.value=""};
 el.pn.onkeydown=e=>{if(e.key==="Enter")mk();if(e.key==="Escape")el.np.hidden=true};
 el.del.onclick=()=>{if(!pl)return;snap();const p=lists[pl];if(tracks===p.tracks){const t=tracks[cur];tracks=lists[0].tracks;cur=tracks.indexOf(t)}delete ordFull[p.name];lists.splice(pl,1);pl=0;save();sayU("Playlist eliminata");render()};
 addEventListener("resize",fit);
-let wasP=false;document.addEventListener("visibilitychange",()=>{if(document.hidden){wasP=!audio.paused;return}if(wasP&&audio.paused&&tracks[cur]){wasP=false;say("La musica si era fermata mentre eri fuori dall’app: la riprendo.");audio.play().catch(()=>{})}if(!document.hidden){if(ctx&&ctx.state!=="running"&&!audio.paused)ctx.resume();cancelAnimationFrame(raf);draw()}});
+let reopenNp=true,dynBg=true;
+try{const rv=localStorage.getItem("greopen");if(rv==="0"||rv==="false")reopenNp=false}catch(e){}
+try{const dv=localStorage.getItem("gdynbg");if(dv==="0"||dv==="false")dynBg=false}catch(e){}
+function applyDynBg(){
+document.documentElement.classList.toggle("no-dynbg",!dynBg);
+document.body.classList.toggle("no-dynbg",!dynBg);
+try{localStorage.setItem("gdynbg",dynBg?"1":"0")}catch(e){}}
+function getThemeMode(){try{const m=localStorage.getItem("gtheme");return(m==="light"||m==="dark")?m:"auto"}catch(e){return"auto"}}
+function applyThemeMode(m){
+const root=document.documentElement;
+if(m==="dark")root.setAttribute("data-theme","dark");
+else if(m==="light")root.setAttribute("data-theme","light");
+else root.removeAttribute("data-theme");
+try{localStorage.setItem("gtheme",m)}catch(e){}
+syncSetUi();fit();draw()}
+function syncSetUi(){
+const m=getThemeMode();
+const vt=$("#valTheme"),vr=$("#valReopen"),vd=$("#valDynBg");
+if(vt)vt.textContent=m==="auto"?"Automatico":m==="dark"?"Scuro":"Chiaro";
+if(vr)vr.textContent=reopenNp?"Sì":"No";
+if(vd)vd.textContent=dynBg?"Sì":"No"}
+applyDynBg();
+applyThemeMode(getThemeMode());
+const setsDlg=$("#sets");
+function openSets(){syncSetUi();setsDlg.hidden=false;$("#optTheme").focus()}
+function closeSets(){setsDlg.hidden=true;$("#setBtn").focus()}
+$("#setBtn").onclick=openSets;
+$("#setClose").onclick=closeSets;
+setsDlg.onclick=e=>{if(e.target===setsDlg)closeSets()};
+$("#optTheme").onclick=()=>{const m=getThemeMode();applyThemeMode(m==="auto"?"light":m==="light"?"dark":"auto")};
+$("#optReopen").onclick=()=>{reopenNp=!reopenNp;try{localStorage.setItem("greopen",reopenNp?"1":"0")}catch(e){}syncSetUi()};
+$("#optDynBg").onclick=()=>{dynBg=!dynBg;applyDynBg();syncSetUi()};
+let wasP=false;document.addEventListener("visibilitychange",()=>{if(document.hidden){wasP=!audio.paused;return}if(!document.hidden){if(reopenNp&&wasP&&tracks[cur])openNp();if(wasP&&audio.paused&&tracks[cur]){wasP=false;say("La musica si era fermata mentre eri fuori dall’app: la riprendo.");audio.play().catch(()=>{})}wasP=false;if(ctx&&ctx.state!=="running"&&!audio.paused)ctx.resume();cancelAnimationFrame(raf);draw()}});
 let dberr="";
 const stU=()=>{const e=$("#st");if(!e)return;if(!db&&dberr){e.hidden=false;e.textContent="Salvataggio locale non disponibile ("+dberr+")";return}e.hidden=true;e.textContent=""};
 const dbp=new Promise(res=>{try{const r=indexedDB.open("giradischi",1);r.onupgradeneeded=()=>{r.result.createObjectStore("files",{keyPath:"id"});r.result.createObjectStore("meta")};r.onsuccess=()=>res(r.result);r.onerror=r.onblocked=()=>{dberr=(r.error&&r.error.name)||"bloccato";res(null)}}catch(e){dberr=(e&&e.name)||"errore";res(null)}});
@@ -1125,7 +1172,7 @@ const openNp=()=>{document.body.classList.add("npo");fit()},closeNp=()=>document
 $("#mini").onclick=e=>{if(!e.target.closest("button"))openNp()};
 $("#mini").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target===e.currentTarget){e.preventDefault();openNp()}};
 $("#npx").onclick=closeNp;$("#mp").onclick=toggle;$("#mn").onclick=()=>next(false);
-addEventListener("keydown",e=>{if(e.key==="Escape")closeNp()});
+addEventListener("keydown",e=>{if(e.key==="Escape"){if(!setsDlg.hidden)closeSets();else closeNp()}});
 function setTab(n){document.body.classList.toggle("tab-home",n==="home");document.body.classList.toggle("tab-lib",n==="lib");document.body.classList.toggle("tab-srch",n==="srch");$("#tSrch").setAttribute("aria-pressed",n==="srch");$("#tHome").setAttribute("aria-pressed",n==="home");$("#tLib").setAttribute("aria-pressed",n==="lib");if(n==="home"){homeAnim=true;homeUi()}if(n==="srch")searchUi();if(n==="lib")pendUi()}
 $("#tHome").onclick=()=>{setTab("home");scrollTo(0,0)};$("#tLib").onclick=()=>{setTab("lib");scrollTo(0,0)};
 function move(i,d){
