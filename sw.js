@@ -1,5 +1,5 @@
 // Service worker del Giradischi: tiene l'app (non la musica) in memoria per aprirla senza internet.
-const V = "giradischi-v5";
+const V = "giradischi-v4";
 const CORE = ["./", "index.html", "icon.png"];
 
 self.addEventListener("install", e => {
