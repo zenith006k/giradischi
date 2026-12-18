@@ -1,5 +1,5 @@
 // Service worker del Giradischi: tiene l'app (non la musica) in memoria per aprirla senza internet.
-const V = "giradischi-v4";
+const V = "giradischi-v6";
 const CORE = ["./", "index.html", "icon.png"];
 
 self.addEventListener("install", e => {
@@ -24,16 +24,24 @@ self.addEventListener("fetch", e => {
   const u = new URL(r.url);
 
   if (u.origin === location.origin) {
+    const isHtml = r.mode === "navigate" || u.pathname.endsWith("/") || u.pathname.endsWith("/index.html");
     e.respondWith(
-      caches.match(r, { ignoreSearch: true }).then(m => {
-        const net = fetch(r)
-          .then(x => {
-            if (x.ok) caches.open(V).then(c => c.put(r, x.clone()));
-            return x;
+      isHtml
+        ? fetch(r)
+            .then(x => {
+              if (x.ok) caches.open(V).then(c => c.put(r, x.clone()));
+              return x;
+            })
+            .catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match("index.html")))
+        : caches.match(r, { ignoreSearch: true }).then(m => {
+            const net = fetch(r)
+              .then(x => {
+                if (x.ok) caches.open(V).then(c => c.put(r, x.clone()));
+                return x;
+              })
+              .catch(() => m);
+            return m || net;
           })
-          .catch(() => m || (r.mode === "navigate" ? caches.match("index.html") : undefined));
-        return m || net;
-      })
     );
   } else if (/(^|\.)(googleapis|gstatic)\.com$/.test(u.hostname)) {
     e.respondWith(

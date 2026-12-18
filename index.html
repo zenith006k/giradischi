@@ -332,12 +332,12 @@ body.cover-mode .cover{overflow:hidden}
 #ambc{position:absolute;inset:-12%;width:124%;height:124%;filter:blur(34px) saturate(1.4);transform:scale(1.04);animation:ambd 24s ease-in-out infinite alternate}
 @keyframes ambd{to{transform:scale(1.14) translate(2.5%,-2%)}}
 .cover::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.06),rgba(0,0,0,0) 35%,rgba(0,0,0,.5))}
-#artbox{position:absolute;left:-6%;width:112%;top:0;aspect-ratio:1;-webkit-mask-image:linear-gradient(#000 66%,transparent);mask-image:linear-gradient(#000 66%,transparent)}
+#artbox{position:absolute;left:-6%;width:112%;top:0;aspect-ratio:1;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
 #artbox canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 body.cover-mode .vis canvas#gcv,body.cover-mode .vis canvas#ambc,body.cover-mode .vis canvas.acv,body.cover-mode.hasvid .vis canvas.acv{display:block}
 body.hasvid #gcv{display:none!important}
 #cvid{position:absolute;display:block;object-fit:cover}
-body.vsq #cvid{left:-6%;right:auto;bottom:auto;width:112%;height:auto;top:0;aspect-ratio:1;-webkit-mask-image:linear-gradient(#000 66%,transparent);mask-image:linear-gradient(#000 66%,transparent)}
+body.vsq #cvid{left:-6%;right:auto;bottom:auto;width:112%;height:auto;top:0;aspect-ratio:1;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
 body.vtall #cvid{inset:0;width:100%;height:100%}
 #vv,#vs,#vr{display:none}
 .hset{position:absolute;right:0;top:4px;z-index:2}
@@ -1169,7 +1169,7 @@ function aniFrame(ts){
 arf=0;const b=document.body.classList;
 if(!b.contains("npo")||!b.contains("cover-mode")||document.hidden)return;
 if(ts-alast>=33){alast=ts;const t0=performance.now();aniDraw(ts/1000);aniCost=aniCost*.9+(performance.now()-t0)*.1;if(aniCost>22&&gcv.width>512){gcv.width=gcv.height=acv.width=acv.height=512;gsz=0}}
-if((animOn&&!audio.paused)||arip||rec||performance.now()-afade<afadeD+200||Math.abs(playv-(animOn?1:0))>.01||Math.abs(par.x-par.tx)>.01||Math.abs(par.y-par.ty)>.01)arf=requestAnimationFrame(aniFrame)}
+if(animOn||arip||rec||performance.now()-afade<afadeD+200||Math.abs(playv-(animOn?1:0))>.01||Math.abs(par.x-par.tx)>.01||Math.abs(par.y-par.ty)>.01)arf=requestAnimationFrame(aniFrame)}
 function hintUi(){$("#ah").textContent=animOn?"Tocca la copertina per fermare l’animazione":"Tocca la copertina per animarla"}
 function tapCover(e){const r=acv.getBoundingClientRect(),q=acv.width/r.width;arip={x:(e.clientX-r.left)*q,y:(e.clientY-r.top)*q,t0:performance.now()};
 animOn=!animOn;try{localStorage.setItem("ganim",animOn?"1":"0")}catch(x){}hintUi();syncVid();
@@ -1362,6 +1362,8 @@ const V=lists[pl].tracks,t=tracks===V?tracks[cur]:null,c=new Intl.Collator("it",
 const f={t:(a,b)=>c.compare(a.title,b.title),a:(a,b)=>(a.artist?0:1)-(b.artist?0:1)||c.compare(a.artist,b.artist)||c.compare(a.title,b.title),r:(a,b)=>a.id<b.id?1:-1,o:(a,b)=>a.id<b.id?-1:1}[e.target.value];
 if(f){snap();V.sort(f);if(t)cur=V.indexOf(t);save();render()}
 e.target.value=""};
+if("serviceWorker"in navigator){addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(()=>{})})}
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
 render();fit();restore().then(cloudInit);
 </script>
 </body>
