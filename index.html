@@ -425,7 +425,7 @@ el.artist.textContent=t?(t.artist||"Artista sconosciuto"):"Aggiungi dei file per
 const lb=$(".label");lb.style.backgroundImage=t&&t.cover?"url("+t.cover+")":"";lb.classList.toggle("art",!!(t&&t.cover));
 $(".cover i").style.backgroundImage=t&&t.cover?"url("+t.cover+")":"";
 bgFor(t);miniUi(t);acvLoad(t);
-if(t&&"mediaSession"in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,artwork:(t.hiUrl||t.cover)?[{src:t.hiUrl||t.cover}]:[]})}catch(e){}}
+if(t&&"mediaSession"in navigator)updateLockArtwork(t,true)}
 function render(){
 el.list.replaceChildren();
 const V=lists[pl].tracks,act=V===tracks,fq=!!$("#lq").value.trim();let shown=0;hasMore=false;
@@ -1081,7 +1081,7 @@ async function hiGet(t){const d=await dbp;if(!d)return null;let b=await idbGet(d
 const rec=await idbGet(d,"files",t.id);if(!rec)return null;
 const f=rec.buf?new Blob([rec.buf],{type:rec.type||mimeFor(rec.name||"")}):(rec.blob||rec.file),g=await tags(f);if(g.cover)URL.revokeObjectURL(g.cover);if(!g.cb)return null;
 b=await big(g.cb);if(b){try{const pk=await ab2.pack(b);d.transaction("meta","readwrite").objectStore("meta").put(pk,"h:"+t.id)}catch(e){}}return b}
-async function hiLoad(t){try{const hb=await hiGet(t);if(!hb||tracks[cur]!==t)return;const u=URL.createObjectURL(hb),im=new Image();t.hiUrl=u;im.onload=()=>{if(tracks[cur]===t){afadeD=250;aprev=aimg;aimg=im;ambFor=null;afade=performance.now();aniKick();meta()}};im.src=u}catch(e){}}
+async function hiLoad(t){try{const hb=await hiGet(t);if(!hb||tracks[cur]!==t)return;const u=URL.createObjectURL(hb),im=new Image();t.hiUrl=u;im.onload=()=>{if(tracks[cur]===t){afadeD=250;aprev=aimg;aimg=im;ambFor=null;afade=performance.now();aniKick();meta();updateLockArtwork(t,true)}};im.src=u}catch(e){}}
 let animOn=true;try{animOn=localStorage.getItem("ganim")!=="0"}catch(e){}
 let playv=animOn?1:0,rec=null,gl=null,gp=null,gTex=[null,null],gi=1,gUp=0,gDone=null,gDep=null,gsz=0,gCrop=[1,1],prof={amp:1,flk:.7,zd:[1,1],zs:1,fx:"dust"};
 const gU={},gcv=$("#gcv"),ambc=$("#ambc"),FXS=["Auto","Polvere","Neve","Scintille","Bokeh","Aurora","Pioggia","Stelle","Nessuno"],FXK=["auto","dust","snow","embers","bokeh","aurora","rain","stars","none"];
@@ -1267,6 +1267,54 @@ $("#msx").onclick=()=>{$("#ms").hidden=true};$("#ms").onclick=e=>{if(e.target.id
 function fname(t,suf){const bad='/:*?"<>|'+String.fromCharCode(92),c=s=>[...String(s||"")].filter(x=>!bad.includes(x)).join("").trim();return c(t.title)+(t.artist?" - "+c(t.artist):"")+(suf?" ("+suf+")":"")}
 async function dlBlob(b,name){const f=new File([b],name,{type:b.type});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==="AbortError")return}
 const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+let lockAnim=true,lsUrl="",lsLast=0,lsBusy=false;
+try{lockAnim=localStorage.getItem("glockani")!=="0"}catch(e){}
+const lsC=document.createElement("canvas");lsC.width=lsC.height=512;const lsG=lsC.getContext("2d");
+function renderLockFrame(t,im,phase){
+const W=lsC.width,g=lsG;g.clearRect(0,0,W,W);
+if(im){
+const z=1.06+.04*Math.sin(phase*.7)+.025*Math.cos(phase*1.1);
+const ox=Math.sin(phase*.6)*W*.025,oy=Math.cos(phase*.45)*W*.025;
+g.drawImage(im,-W*(z-1)/2+ox,-W*(z-1)/2+oy,W*z,W*z);
+}else{
+const gr=g.createLinearGradient(0,0,W,W);
+gr.addColorStop(0,rgbs(apal[0]));gr.addColorStop(1,rgbs(apal[1]));
+g.fillStyle=gr;g.fillRect(0,0,W,W);
+}
+const shX=((phase*.18)%1.6-.3)*W;
+const sh=g.createLinearGradient(shX-W*.35,0,shX+W*.35,W);
+sh.addColorStop(0,"rgba(255,255,255,0)");
+sh.addColorStop(.5,"rgba(255,255,255,.16)");
+sh.addColorStop(1,"rgba(255,255,255,0)");
+g.fillStyle=sh;g.fillRect(0,0,W,W);
+const vig=g.createRadialGradient(W*.5,W*.5,W*.25,W*.5,W*.5,W*.72);
+vig.addColorStop(0,"rgba(0,0,0,0)");vig.addColorStop(1,"rgba(0,0,0,.28)");
+g.fillStyle=vig;g.fillRect(0,0,W,W);
+}
+async function updateLockArtwork(t,force){
+if(!t||!("mediaSession"in navigator))return;
+const baseSrc=t.hiUrl||t.cover||"";
+if(!lockAnim||!baseSrc){
+if(lsUrl){URL.revokeObjectURL(lsUrl);lsUrl=""}
+try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,artwork:baseSrc?[{src:baseSrc,sizes:"512x512",type:"image/jpeg"}]:[]})}catch(e){}
+return;
+}
+const now=Date.now();
+if(!force&&(lsBusy||now-lsLast<900||audio.paused))return;
+lsBusy=true;lsLast=now;
+try{
+const im=aimg&&aimg.complete&&aimg.naturalWidth?aimg:await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=baseSrc});
+renderLockFrame(t,im,now/1000);
+const blob=await new Promise(res=>lsC.toBlob(res,"image/jpeg",.84));
+if(blob&&tracks[cur]===t){
+const nextU=URL.createObjectURL(blob),oldU=lsUrl;
+lsUrl=nextU;
+navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,artwork:[{src:nextU,sizes:"512x512",type:"image/jpeg"}]});
+if(oldU)setTimeout(()=>URL.revokeObjectURL(oldU),2500);
+}
+}catch(e){}finally{lsBusy=false}
+}
+setInterval(()=>{if(lockAnim&&!audio.paused&&tracks[cur])updateLockArtwork(tracks[cur],false)},950);
 function optMenu(inNp){const t=tracks[cur],items=[];
 if(inNp&&t){items.push(["Animazione: "+(modeGet(t)===0?"Auto":MODES[modeGet(t)])+" (cambia)",cycleMode]);items.push(["Effetto: "+FXS[fxGet(t)]+" (cambia)",()=>$("#vs").click()]);
 items.push([t.vid?"Video della copertina: cambia o togli":"Aggiungi un video alla copertina",()=>$("#vv").click()]);
@@ -1274,6 +1322,7 @@ items.push(["Crea video della copertina (8 secondi)",()=>makeVideo(false)]);item
 if(t.vid)items.push(["Scarica il video della copertina",()=>dlBlob(t.vid,fname(t,"copertina")+(t.vid.type.includes("mp4")?".mp4":".webm"))])}
 items.push(["Tema: "+THN[theme]+" (cambia)",themeNext]);
 items.push(["Apri il lettore quando torno nell’app: "+(openRet?"sì":"no"),()=>{openRet=!openRet;try{localStorage.setItem("gopen",openRet?"1":"0")}catch(e){}say(openRet?"Il lettore si aprirà al ritorno":"Il lettore non si aprirà da solo")}]);
+items.push(["Copertina animata su Lock Screen: "+(lockAnim?"sì":"no"),()=>{lockAnim=!lockAnim;try{localStorage.setItem("glockani",lockAnim?"1":"0")}catch(e){}if(tracks[cur])updateLockArtwork(tracks[cur],true);say(lockAnim?"Animazione Lock Screen attiva":"Animazione Lock Screen disattivata")}]);
 menu(inNp?"Opzioni copertina":"Impostazioni",items)}
 $("#vo").onclick=()=>optMenu(true);$("#hset").onclick=()=>optMenu(false);
 let hidAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){hidAt=Date.now();return}if(openRet&&!audio.paused&&tracks[cur]&&Date.now()-hidAt>2500){setView(true);openNp()}});
