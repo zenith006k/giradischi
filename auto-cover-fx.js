@@ -1,8 +1,9 @@
-// auto-cover-fx.js
+// auto-cover-fx.js (v3)
 // Modulo universale (HTML/JS puro + wrapper opzionale per React/Next.js)
-// Dipendenza opzionale per il rilevamento occhi: @mediapipe/tasks-vision
+// Include: battito di ciglia (1 volto), respiro/sway fluido (foto di gruppo o nessun volto),
+// increspatura acqua automatica e cache locale.
 
-const CACHE_PREFIX = "auto_cover_fx_v1:";
+const CACHE_PREFIX = "auto_cover_fx_v3:";
 const memoryCache = new Map();
 let landmarkerPromise = null;
 
@@ -42,6 +43,22 @@ function ensureStyles() {
     .acf-host {
       position: relative;
       overflow: hidden;
+    }
+    .acf-host.acf-motion > img:first-of-type {
+      transform-origin: 50% 78%; /* Ancora il movimento in basso (stile respiro) */
+      will-change: transform;
+      animation: acf-breathing-sway 9s ease-in-out infinite alternate;
+    }
+    @keyframes acf-breathing-sway {
+      0% {
+        transform: scale(1.015) translate3d(0%, 0.4%, 0) rotate(-0.35deg);
+      }
+      50% {
+        transform: scale(1.048) translate3d(-0.6%, -0.8%, 0) rotate(0.25deg);
+      }
+      100% {
+        transform: scale(1.032) translate3d(0.7%, -0.3%, 0) rotate(-0.2deg);
+      }
     }
     .acf-water {
       position: absolute;
@@ -108,7 +125,7 @@ async function loadFaceLandmarker() {
           delegate: "GPU",
         },
         runningMode: "IMAGE",
-        numFaces: 1,
+        numFaces: 4,
       });
     } catch {
       return null;
@@ -217,6 +234,8 @@ async function analyzeImage(img) {
 
   let eyes = [];
   let waterLinePercent = null;
+  let faceCount = 0;
+  let mode = "motion";
 
   try {
     ctx.drawImage(img, 0, 0, w, h);
@@ -225,19 +244,26 @@ async function analyzeImage(img) {
     const landmarker = await loadFaceLandmarker();
     if (landmarker) {
       const result = landmarker.detect(img);
-      if (result?.faceLandmarks?.length) {
+      faceCount = result?.faceLandmarks?.length || 0;
+
+      if (faceCount === 1) {
         const lm = result.faceLandmarks[0];
         eyes = [
           getEyeBox(lm, LEFT_EYE, ctx, w, h),
           getEyeBox(lm, RIGHT_EYE, ctx, w, h),
         ];
+        mode = "blink";
+      } else {
+        // 0 volti o foto di gruppo (2+ volti): movimento respiro/sway fluido
+        mode = "motion";
       }
     }
   } catch {
-    // Se l'immagine ha blocchi CORS, resta il fallback pulito senza errori
+    // Se l'immagine ha blocchi CORS, applica comunque il fallback motion leggero
+    mode = "motion";
   }
 
-  const data = { eyes, waterLinePercent };
+  const data = { eyes, waterLinePercent, faceCount, mode };
   writeCache(src, data);
   return data;
 }
@@ -320,8 +346,15 @@ export async function attachAutoCoverFx(img, options = {}) {
   let cancelled = false;
   const overlays = [];
 
-  const { eyes, waterLinePercent } = await analyzeImage(img);
+  const { eyes, waterLinePercent, mode } = await analyzeImage(img);
   if (cancelled) return () => {};
+
+  // Modalità foto di gruppo o fallback senza volto singolo
+  const enableMotion =
+    options.enableMotion !== false && (mode === "motion" || eyes.length === 0);
+  if (enableMotion) {
+    container.classList.add("acf-motion");
+  }
 
   // Layer acqua (solo se rilevata o forzata)
   const effectiveWater =
@@ -345,9 +378,14 @@ export async function attachAutoCoverFx(img, options = {}) {
     overlays.push(shimmer);
   }
 
-  // Layer palpebre sugli occhi rilevati
+  // Layer palpebre sugli occhi rilevati (solo con 1 volto)
   const blinkTargets = [];
-  if (options.enableBlink !== false && Array.isArray(eyes) && eyes.length > 0) {
+  if (
+    options.enableBlink !== false &&
+    mode === "blink" &&
+    Array.isArray(eyes) &&
+    eyes.length > 0
+  ) {
     for (const eye of eyes) {
       const lid = document.createElement("div");
       lid.className = "acf-eyelid";
@@ -373,6 +411,7 @@ export async function attachAutoCoverFx(img, options = {}) {
   return () => {
     cancelled = true;
     stopBlink();
+    container.classList.remove("acf-motion");
     overlays.forEach((node) => node.remove());
   };
 }
