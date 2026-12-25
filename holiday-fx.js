@@ -1,8 +1,7 @@
 // holiday-fx.js
 // Effetto neve stile Netflix per Giradischi:
-// - Accumulo rapido sopra i bordi superiori (non dentro i riquadri)
-// - Sfocatura e profondità leggere
-// - Reazione al movimento del telefono (DeviceOrientationEvent) con caduta della neve accumulata
+// - Cuscinetti morbidi e continui sopra i bordi superiori (senza cerchi/bolle staccate)
+// - Accumulo rapido e reazione al movimento/inclinazione del telefono (caduta a scia)
 
 const STORAGE_KEY = "gholiday_mode"; // "auto" | "on" | "off"
 
@@ -47,14 +46,12 @@ let initialized = false;
 let lastTime = 0;
 let lastSync = 0;
 
-// Inclinazione / movimento telefono (in rad/s o frazione normalizzata)
-let tiltX = 0; // -1..1
-let tiltY = 0; // -1..1
+let tiltX = 0;
+let tiltY = 0;
 let shakeImpulse = 0;
 let lastAccel = null;
 let motionListenerAttached = false;
 
-// Solo elementi principali con bordi superiori ben definiti
 const SELECTORS = [".hbtns .btn", ".mini", ".tabs"].join(",");
 
 function ensureStyle() {
@@ -108,7 +105,7 @@ function resizeCanvas() {
   canvas.height = Math.round(h * dpr);
   if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const targetCount = Math.min(130, Math.max(76, Math.round((w * h) / 8200)));
+  const targetCount = Math.min(136, Math.max(82, Math.round((w * h) / 7800)));
   if (!flakes.length || Math.abs(flakes.length - targetCount) > 16) {
     flakes = Array.from({ length: targetCount }, (_, i) => {
       const depth = i % 3;
@@ -116,11 +113,11 @@ function resizeCanvas() {
         depth,
         x: Math.random() * w,
         y: Math.random() * h,
-        r: depth === 0 ? 0.7 + Math.random() * 0.75 : depth === 1 ? 1.2 + Math.random() * 1.0 : 1.9 + Math.random() * 1.25,
-        vy: depth === 0 ? 22 + Math.random() * 14 : depth === 1 ? 38 + Math.random() * 22 : 58 + Math.random() * 30,
-        drift: (Math.random() - 0.5) * 12,
+        r: depth === 0 ? 0.65 + Math.random() * 0.7 : depth === 1 ? 1.15 + Math.random() * 0.95 : 1.8 + Math.random() * 1.15,
+        vy: depth === 0 ? 22 + Math.random() * 14 : depth === 1 ? 39 + Math.random() * 22 : 59 + Math.random() * 29,
+        drift: (Math.random() - 0.5) * 11,
         phase: Math.random() * Math.PI * 2,
-        alpha: depth === 0 ? 0.34 : depth === 1 ? 0.64 : 0.86
+        alpha: depth === 0 ? 0.34 : depth === 1 ? 0.66 : 0.88
       };
     });
   }
@@ -139,31 +136,30 @@ function syncLedges(reset = false) {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
     const radius = parseRadiusPx(cs.borderTopLeftRadius, 22);
-    const count = Math.max(6, Math.min(28, Math.round(r.width / 16)));
+    const count = Math.max(8, Math.min(32, Math.round(r.width / 14)));
 
     let st = !reset ? ledgeState.get(el) : null;
     if (!st || st.puffs.length !== count) {
-      // Velo iniziale visibile ma non "tutto pieno" (riempimento rapido dai fiocchi)
       const puffs = Array.from({ length: count }, (_, i) => {
         const t = count === 1 ? 0.5 : i / (count - 1);
-        const arch = Math.pow(Math.sin(t * Math.PI), 0.85);
+        const arch = Math.pow(Math.sin(t * Math.PI), 0.72);
         return {
           t,
-          fill: reducedMotion ? 0.45 * arch : (0.14 + Math.random() * 0.14) * arch,
-          cooldown: 2.5 + Math.random() * 3.0
+          fill: reducedMotion ? 0.52 * arch : (0.24 + Math.random() * 0.16) * arch,
+          cooldown: 2.0 + Math.random() * 2.5
         };
       });
       st = { puffs, lastTop: r.top };
       ledgeState.set(el, st);
     } else {
       const deltaY = r.top - st.lastTop;
-      if (Math.abs(deltaY) > 18) {
+      if (Math.abs(deltaY) > 20) {
         for (let i = 0; i < st.puffs.length; i++) {
           const p = st.puffs[i];
-          if (p.fill > 0.35 && Math.random() < 0.22) {
+          if (p.fill > 0.4 && Math.random() < 0.18) {
             const px = r.left + radius * 0.5 + p.t * Math.max(1, r.width - radius);
-            spawnFall(px, r.top - 2, p.fill, (Math.random() - 0.5) * 30);
-            p.fill *= 0.55;
+            spawnFall(px, r.top - 1, p.fill, (Math.random() - 0.5) * 26);
+            p.fill *= 0.62;
           }
         }
       }
@@ -176,29 +172,29 @@ function syncLedges(reset = false) {
 }
 
 function spawnFall(x, y, fill, vxBias = 0) {
-  if (falls.length > 48) return;
+  if (falls.length > 56) return;
   falls.push({
     x,
     y,
-    vx: vxBias + tiltX * 42 + (Math.random() - 0.5) * 18,
-    vy: 26 + Math.random() * 24,
-    r: 1.8 + fill * 2.4,
-    alpha: 0.82
+    vx: vxBias + tiltX * 36 + (Math.random() - 0.5) * 14,
+    vy: 28 + Math.random() * 22,
+    len: 5 + fill * 8,
+    alpha: 0.78
   });
 }
 
 function triggerMotionShake(strength) {
-  shakeImpulse = Math.min(1.5, shakeImpulse + strength);
+  shakeImpulse = Math.min(1.6, shakeImpulse + strength);
   for (const ledge of ledges) {
     const r = ledge.rect;
     const span = Math.max(1, r.width - ledge.radius);
     for (let i = 0; i < ledge.puffs.length; i++) {
       const p = ledge.puffs[i];
-      if (p.fill > 0.25 && Math.random() < Math.min(0.85, strength * 0.55)) {
+      if (p.fill > 0.25 && Math.random() < Math.min(0.85, strength * 0.6)) {
         const px = r.left + ledge.radius * 0.5 + p.t * span;
-        const bias = tiltX * 65 + (Math.random() - 0.5) * 45;
-        spawnFall(px, r.top - 2, p.fill, bias);
-        p.fill = Math.max(0.05, p.fill * (0.25 + Math.random() * 0.35));
+        const bias = tiltX * 55 + (Math.random() - 0.5) * 35;
+        spawnFall(px, r.top - 1, p.fill, bias);
+        p.fill = Math.max(0.08, p.fill * (0.28 + Math.random() * 0.3));
       }
     }
   }
@@ -210,13 +206,13 @@ function attachMotionSensors() {
 
   const onOrientation = (e) => {
     if (typeof e.gamma === "number") {
-      tiltX = Math.max(-1, Math.min(1, e.gamma / 28));
+      tiltX = Math.max(-1, Math.min(1, e.gamma / 26));
     }
     if (typeof e.beta === "number") {
       tiltY = Math.max(-1, Math.min(1, (e.beta - 45) / 35));
     }
-    if (Math.abs(tiltX) > 0.55) {
-      triggerMotionShake((Math.abs(tiltX) - 0.55) * 0.35);
+    if (Math.abs(tiltX) > 0.5) {
+      triggerMotionShake((Math.abs(tiltX) - 0.5) * 0.38);
     }
   };
 
@@ -228,18 +224,17 @@ function attachMotionSensors() {
     const z = acc.z || 0;
     if (lastAccel) {
       const delta = Math.hypot(x - lastAccel.x, y - lastAccel.y, z - lastAccel.z);
-      if (delta > 6.5) {
-        triggerMotionShake(Math.min(1.2, (delta - 6.5) / 10));
+      if (delta > 6.0) {
+        triggerMotionShake(Math.min(1.25, (delta - 6.0) / 9));
       }
     }
     lastAccel = { x, y, z };
-    tiltX = Math.max(-1, Math.min(1, -x / 6.5));
+    tiltX = Math.max(-1, Math.min(1, -x / 6.2));
   };
 
   window.addEventListener("deviceorientation", onOrientation, { passive: true });
   window.addEventListener("devicemotion", onMotion, { passive: true });
 
-  // Su iOS Safari, DeviceMotionEvent/DeviceOrientationEvent possono richiedere permesso al primo tocco
   const requestIosPermission = () => {
     try {
       if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
@@ -254,38 +249,50 @@ function attachMotionSensors() {
   window.addEventListener("touchend", requestIosPermission, { passive: true });
 }
 
-function drawRoundedCap(ledge, t) {
+function drawSmoothCap(ledge, t) {
   const { rect: r, radius, puffs } = ledge;
-  const innerLeft = r.left + Math.min(radius, r.width * 0.22);
-  const innerRight = r.right - Math.min(radius, r.width * 0.22);
-  const span = Math.max(8, innerRight - innerLeft);
+  const padX = Math.min(radius * 0.65, r.width * 0.16);
+  const left = r.left + padX;
+  const right = r.right - padX;
+  const span = Math.max(10, right - left);
 
-  ctx.save();
-  // Ritaglia SOLO SOPRA il bordo superiore del riquadro (mai dentro)
-  ctx.beginPath();
-  ctx.rect(r.left - 8, r.top - 22, r.width + 16, 23);
-  ctx.clip();
-
+  // Calcola i punti del profilo superiore continuo (cuscinetto morbido, niente bolle separate)
+  const pts = [];
   for (let i = 0; i < puffs.length; i++) {
     const p = puffs[i];
-    if (p.fill < 0.04) continue;
-    const cx = innerLeft + p.t * span + tiltX * 2.2;
-    const wobble = Math.sin(t * 1.2 + i * 0.85) * 0.35;
-    const h = p.fill * 9.5;
-    const cy = r.top - h * 0.32 + wobble;
-    const rx = Math.max(6.5, (span / puffs.length) * 1.18);
-    const ry = Math.max(2.6, h * 0.62);
-
-    const g = ctx.createRadialGradient(cx, cy - ry * 0.25, ry * 0.1, cx, cy, Math.max(rx, ry));
-    g.addColorStop(0, "rgba(255, 255, 255, 0.96)");
-    g.addColorStop(0.68, "rgba(244, 248, 255, 0.82)");
-    g.addColorStop(1, "rgba(244, 248, 255, 0)");
-
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, ry, tiltX * 0.08, 0, Math.PI * 2);
-    ctx.fill();
+    const x = left + p.t * span;
+    const wave = Math.sin(t * 1.15 + i * 0.65) * 0.35;
+    const h = Math.max(0.8, p.fill * 11.5 + wave);
+    pts.push({ x, y: r.top - h * 0.55 });
   }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(left - 2, r.top + 0.5);
+  ctx.lineTo(pts[0].x, pts[0].y);
+
+  for (let i = 1; i < pts.length; i++) {
+    const prev = pts[i - 1];
+    const curr = pts[i];
+    const mx = (prev.x + curr.x) * 0.5;
+    const my = (prev.y + curr.y) * 0.5;
+    ctx.quadraticCurveTo(prev.x, prev.y, mx, my);
+  }
+
+  const last = pts[pts.length - 1];
+  ctx.lineTo(last.x, last.y);
+  ctx.lineTo(right + 2, r.top + 0.5);
+  ctx.closePath();
+
+  const grad = ctx.createLinearGradient(0, r.top - 12, 0, r.top + 1);
+  grad.addColorStop(0, "rgba(255, 255, 255, 0.96)");
+  grad.addColorStop(0.7, "rgba(244, 248, 255, 0.88)");
+  grad.addColorStop(1, "rgba(232, 241, 255, 0.72)");
+
+  ctx.fillStyle = grad;
+  ctx.shadowColor = "rgba(255, 255, 255, 0.35)";
+  ctx.shadowBlur = 4;
+  ctx.fill();
   ctx.restore();
 }
 
@@ -330,42 +337,45 @@ function drawFrame(now) {
   }
   ctx.restore();
 
-  // 2. Cuscinetti sopra i bordi (accumulo rapido + caduta quando pieni)
+  // 2. Cuscinetti continui sopra i bordi
   for (const ledge of ledges) {
     if (!reducedMotion) {
       for (let i = 0; i < ledge.puffs.length; i++) {
         const p = ledge.puffs[i];
         if (p.cooldown > 0) p.cooldown = Math.max(0, p.cooldown - dt);
-        if (p.fill > 0.92 && p.cooldown <= 0) {
+        if (p.fill > 0.94 && p.cooldown <= 0) {
           const px = ledge.rect.left + ledge.radius * 0.5 + p.t * Math.max(1, ledge.rect.width - ledge.radius);
-          spawnFall(px, ledge.rect.top - 2, p.fill, tiltX * 38);
-          p.fill = 0.25;
-          p.cooldown = 2.4 + Math.random() * 2.5;
+          spawnFall(px, ledge.rect.top - 1, p.fill, tiltX * 34);
+          p.fill = 0.28;
+          p.cooldown = 2.6 + Math.random() * 2.5;
         }
       }
     }
-    drawRoundedCap(ledge, t);
+    drawSmoothCap(ledge, t);
   }
 
-  // 3. Neve che si stacca e cade quando muovi il telefono o il bordo è pieno
+  // 3. Scie sottili di neve che cadono quando il bordo è pieno o muovi il telefono
   for (let i = falls.length - 1; i >= 0; i--) {
     const d = falls[i];
     if (!reducedMotion) {
-      d.vy += 125 * dt;
-      d.vx += tiltX * 45 * dt;
+      d.vy += 120 * dt;
+      d.vx += tiltX * 42 * dt;
       d.x += d.vx * dt;
       d.y += d.vy * dt;
-      d.alpha -= dt * 0.42;
+      d.alpha -= dt * 0.55;
     }
     if (d.alpha <= 0 || d.y > h + 24) {
       falls.splice(i, 1);
       continue;
     }
     ctx.save();
+    ctx.strokeStyle = `rgba(255,255,255,${Math.max(0, d.alpha)})`;
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255,255,255,${Math.max(0, d.alpha)})`;
-    ctx.fill();
+    ctx.moveTo(d.x, d.y);
+    ctx.lineTo(d.x - d.vx * 0.04, d.y + Math.min(12, d.len));
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -384,8 +394,8 @@ function drawFrame(now) {
           const ratio = Math.max(0, Math.min(1, (f.x - r.left) / Math.max(1, r.width)));
           const idx = Math.min(ledge.puffs.length - 1, Math.floor(ratio * ledge.puffs.length));
           const p = ledge.puffs[idx];
-          const gain = f.depth === 2 ? 0.085 : 0.05;
-          p.fill = Math.min(1.06, p.fill + gain);
+          const gain = f.depth === 2 ? 0.08 : 0.048;
+          p.fill = Math.min(1.05, p.fill + gain);
           if (idx > 0) ledge.puffs[idx - 1].fill = Math.min(1.0, ledge.puffs[idx - 1].fill + gain * 0.45);
           if (idx < ledge.puffs.length - 1) ledge.puffs[idx + 1].fill = Math.min(1.0, ledge.puffs[idx + 1].fill + gain * 0.45);
           f.y = -8 - Math.random() * 14;
