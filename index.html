@@ -1431,6 +1431,7 @@ e.target.value=""};
 if("serviceWorker"in navigator){addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(()=>{})})}
 if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
 render();fit();restore().then(cloudInit);
+import("./holiday-fx.js").then(({ initHolidayFx }) => initHolidayFx()).catch(() => {});
 </script>
 </body>
 </html>
