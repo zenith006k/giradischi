@@ -342,8 +342,6 @@ body.vtall #cvid{inset:0;width:100%;height:100%}
 #vv,#vs,#vr{display:none}
 .hset{position:absolute;right:0;top:4px;z-index:2}
 #msl{max-height:46vh;overflow:auto;margin-bottom:10px}
-
-.lyr-panel{width:min(100%,420px);margin-top:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:12px 14px;text-align:left;max-height:220px;overflow:auto}.lyr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:12px;color:var(--mute)}.lyr-head b{color:var(--ink);font-size:13px}.lyr-lines{display:grid;gap:6px;font-size:14px;line-height:1.45}.lyr-line{color:var(--mute);transition:color .2s,transform .2s}.lyr-line.active{color:var(--accent);font-weight:700;transform:translateX(4px)}
 </style>
 </head>
 <body class="tab-home">
@@ -368,7 +366,6 @@ body.vtall #cvid{inset:0;width:100%;height:100%}
 <label class="volrow"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/></svg><input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></label>
 <label class="volrow xf"><span id="xft">Mix tra i brani: spento</span><input id="xfs" type="range" min="0" max="30" step="1" value="0" aria-label="Durata del mix tra i brani in secondi"></label>
 <small class="xfn" id="xfn" hidden>Su iPhone, con il mix attivo la musica può fermarsi quando esci dall’app. Se succede, riporta il mix a 0.</small></div>
-<div class="view lyr-row"><button class="chip" id="vlyr" aria-pressed="false">Testi</button></div><section class="lyr-panel" id="lyrPanel" hidden aria-label="Testo del brano" aria-live="polite"><div class="lyr-head"><b id="lyrTitle">Testi</b><button class="chip" id="lyrClose" type="button">Chiudi</button></div><div class="lyr-lines" id="lyrLines"></div></section>
 </section>
 <section class="queue" aria-label="Coda di riproduzione">
 <header><h2>Libreria</h2><label class="where">Nuovi brani<select id="wh" aria-label="Dove mettere i nuovi brani"><option value="end">in fondo</option><option value="last">dopo l’ultimo modificato</option><option value="mid">al centro</option></select></label></header>
@@ -428,7 +425,7 @@ el.artist.textContent=t?(t.artist||"Artista sconosciuto"):"Aggiungi dei file per
 const lb=$(".label");lb.style.backgroundImage=t&&t.cover?"url("+t.cover+")":"";lb.classList.toggle("art",!!(t&&t.cover));
 $(".cover i").style.backgroundImage=t&&t.cover?"url("+t.cover+")":"";
 bgFor(t);miniUi(t);acvLoad(t);
-if(t&&"mediaSession"in navigator)updateLockArtwork(t,true);if(typeof renderLyrics===\"function\")renderLyrics()}
+if(t&&"mediaSession"in navigator)updateLockArtwork(t,true)}
 function render(){
 el.list.replaceChildren();
 const V=lists[pl].tracks,act=V===tracks,fq=!!$("#lq").value.trim();let shown=0;hasMore=false;
@@ -1435,8 +1432,6 @@ if("serviceWorker"in navigator){addEventListener("load",()=>{navigator.serviceWo
 if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
 render();fit();restore().then(cloudInit);
 import("./holiday-fx.js").then(({ initHolidayFx }) => initHolidayFx()).catch(() => {});
-
-let lyricsMod=null,lyrOpen=false,lastLyrKey="",lastLyrIdx=-2;const lyrPanel=$("#lyrPanel"),lyrLines=$("#lyrLines"),lyrTitle=$("#lyrTitle"),vlyr=$("#vlyr");function trackLyricsKeys(t){if(!t)return[];const a=(t.artist||"").trim(),ti=(t.title||"").trim();return[t.key,a?a+" - "+ti:"",ti,t.id].filter(Boolean)}function renderLyrics(){const t=tracks[cur];if(!lyrOpen){lyrPanel.hidden=true;vlyr.setAttribute("aria-pressed","false");return}lyrPanel.hidden=false;vlyr.setAttribute("aria-pressed","true");if(!t){lyrTitle.textContent="Testi";lyrLines.replaceChildren(h("div","lyr-line","Nessun brano in riproduzione."));return}lyrTitle.textContent=t.title+(t.artist?" · "+t.artist:"");if(!lyricsMod){lyrLines.replaceChildren(h("div","lyr-line","Modulo ./lyrics.js non disponibile."));return}let entry=null,usedKey="";for(const k of trackLyricsKeys(t)){const f=lyricsMod.getLyrics(k);if(f){entry=f;usedKey=k;break}}if(!entry){lyrLines.replaceChildren(h("div","lyr-line","Nessun testo trovato in ./lyrics.js per questo brano."));lastLyrKey="";lastLyrIdx=-2;return}const lines=Array.isArray(entry)?entry:(Array.isArray(entry.lines)?entry.lines:[]);if(!lines.length){lyrLines.replaceChildren(h("div","lyr-line","Testo vuoto."));return}const sig=usedKey+"|"+lines.length;if(sig!==lastLyrKey){lastLyrKey=sig;lastLyrIdx=-2;lyrLines.replaceChildren();lines.forEach(x=>lyrLines.append(h("div","lyr-line",typeof x==="object"&&x!==null?(x.text||""):String(x))))}const idx=lyricsMod.getActiveLineIndex(lines,audio.currentTime||0);if(idx!==lastLyrIdx){lastLyrIdx=idx;[...lyrLines.children].forEach((el,i)=>{el.classList.toggle("active",i===idx);if(i===idx)el.scrollIntoView({block:"nearest",behavior:"smooth"})})}}vlyr.onclick=()=>{lyrOpen=!lyrOpen;renderLyrics()};$("#lyrClose").onclick=()=>{lyrOpen=false;renderLyrics()};on("timeupdate",()=>{if(lyrOpen)renderLyrics()});import("./lyrics.js").then(m=>{lyricsMod=m;renderLyrics()}).catch(()=>{});
 </script>
 </body>
 </html>
