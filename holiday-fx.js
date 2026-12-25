@@ -1,5 +1,8 @@
 // holiday-fx.js
-// Effetto neve fluida in stile Netflix con accumulo e caduta a valanga/blocchi quando un bordo è pieno.
+// Effetto neve organico in stile Netflix per Giradischi:
+// - Nessuna fascia rettangolare in alto
+// - Cuscinetti morbidi e arrotondati seguendo il raggio dei pulsanti/card
+// - Piccoli gocciolamenti/scivolamenti fluidi dai bordi (senza blocchi staccati)
 
 const STORAGE_KEY = "gholiday_mode"; // "auto" | "on" | "off"
 
@@ -36,24 +39,16 @@ let canvas = null;
 let ctx = null;
 let rafId = 0;
 let flakes = [];
-let chunks = []; // blocchi/valanghe di neve che si staccano quando un bordo è pieno
+let drips = [];
+let ledges = [];
+let ledgeState = new WeakMap();
 let reducedMotion = false;
 let initialized = false;
 let lastTime = 0;
-let lastLedgerSync = 0;
-let ledges = [];
-let ledgeMap = new WeakMap();
+let lastSync = 0;
 
-const BIN_WIDTH = 4;
-const MAX_SNOW_HEIGHT = 18;
-const SELECTORS = [
-  ".hero",
-  ".hbtns .btn",
-  ".tile",
-  ".card .cv",
-  ".mini",
-  ".tabs"
-].join(",");
+// Solo elementi con bordi arrotondati ben definiti (niente fascia rettangolare in alto)
+const SELECTORS = [".hbtns .btn", ".mini", ".tabs", ".tile"].join(",");
 
 function ensureStyle() {
   if (document.getElementById("holiday-fx-style")) return;
@@ -78,13 +73,23 @@ function ensureStyle() {
       font-size: 0.72em;
       vertical-align: 0.08em;
     }
-    body.holiday-active .tabs button[aria-pressed="true"] {
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.45),
-        0 0 0 1px rgba(255, 214, 102, 0.35);
-    }
   `;
   document.head.appendChild(style);
+}
+
+function parseRadiusPx(val, fallback = 14) {
+  if (!val) return fallback;
+  const first = parseFloat(val.split(" ")[0]);
+  return Number.isFinite(first) ? Math.min(28, Math.max(4, first)) : fallback;
+}
+
+function isVisible(el) {
+  if (!el || el.hidden) return false;
+  const r = el.getBoundingClientRect();
+  if (r.width < 48 || r.height < 24) return false;
+  if (r.top < 28 || r.bottom < 0 || r.top > window.innerHeight + 16) return false;
+  const cs = getComputedStyle(el);
+  return cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity || "1") > 0.05;
 }
 
 function resizeCanvas() {
@@ -96,43 +101,23 @@ function resizeCanvas() {
   canvas.height = Math.round(h * dpr);
   if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const count = Math.min(104, Math.max(58, Math.round((w * h) / 10500)));
-  if (!flakes.length || Math.abs(flakes.length - count) > 14) {
-    flakes = Array.from({ length: count }, (_, i) => {
-      const layer = i % 3;
+  const targetCount = Math.min(84, Math.max(44, Math.round((w * h) / 13500)));
+  if (!flakes.length || Math.abs(flakes.length - targetCount) > 12) {
+    flakes = Array.from({ length: targetCount }, (_, i) => {
+      const depth = i % 3; // 0: soft bg, 1: mid, 2: foreground
       return {
-        layer,
+        depth,
         x: Math.random() * w,
         y: Math.random() * h,
-        r: layer === 0 ? 1.5 + Math.random() * 2.1 : layer === 1 ? 2.4 + Math.random() * 2.9 : 3.6 + Math.random() * 3.8,
-        vy: layer === 0 ? 24 + Math.random() * 22 : layer === 1 ? 46 + Math.random() * 32 : 72 + Math.random() * 44,
-        vx: -10 + Math.random() * 20,
+        r: depth === 0 ? 1.3 + Math.random() * 1.6 : depth === 1 ? 2.1 + Math.random() * 2.2 : 3.2 + Math.random() * 2.8,
+        vy: depth === 0 ? 18 + Math.random() * 16 : depth === 1 ? 34 + Math.random() * 24 : 54 + Math.random() * 32,
+        drift: (Math.random() - 0.5) * 14,
         phase: Math.random() * Math.PI * 2,
-        alpha: layer === 0 ? 0.36 : layer === 1 ? 0.72 : 0.92
+        alpha: depth === 0 ? 0.28 : depth === 1 ? 0.62 : 0.85
       };
     });
   }
   syncLedges(true);
-}
-
-function isVisible(el) {
-  if (!el || el.hidden) return false;
-  const r = el.getBoundingClientRect();
-  if (r.width < 32 || r.height < 18) return false;
-  if (r.bottom < -24 || r.top > window.innerHeight + 24) return false;
-  if (r.right < 0 || r.left > window.innerWidth) return false;
-  const cs = getComputedStyle(el);
-  return cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0";
-}
-
-function seedNetflixCap(fill, bins, strength = 1) {
-  for (let i = 0; i < bins; i++) {
-    const t = i / Math.max(1, bins - 1);
-    const arch = Math.pow(Math.sin(t * Math.PI), 0.72);
-    const wave = 0.76 + 0.24 * Math.sin(t * Math.PI * 5 + bins * 0.37);
-    const cap = (11.5 * strength) * arch * wave;
-    fill[i] = Math.max(fill[i], Math.min(MAX_SNOW_HEIGHT, cap));
-  }
 }
 
 function syncLedges(reset = false) {
@@ -140,152 +125,93 @@ function syncLedges(reset = false) {
     ledges = [];
     return;
   }
-
   const next = [];
-  const nodes = document.querySelectorAll(SELECTORS);
-  for (const el of nodes) {
+  const els = document.querySelectorAll(SELECTORS);
+  for (const el of els) {
     if (!isVisible(el)) continue;
     const r = el.getBoundingClientRect();
-    const isPill = el.classList.contains("mini") || el.classList.contains("tabs");
-    const pad = isPill ? Math.min(28, r.width * 0.14) : Math.min(10, r.width * 0.06);
-    const x = r.left + pad;
-    const w = Math.max(18, r.width - pad * 2);
-    const y = r.top;
-    const bins = Math.max(6, Math.ceil(w / BIN_WIDTH));
+    const cs = getComputedStyle(el);
+    const radius = parseRadiusPx(cs.borderTopLeftRadius, el.classList.contains("mini") || el.classList.contains("tabs") ? 24 : 14);
+    const count = Math.max(5, Math.min(26, Math.round(r.width / 16)));
 
-    let entry = !reset ? ledgeMap.get(el) : null;
-    if (!entry || entry.fill.length !== bins) {
-      const fill = new Float32Array(bins);
-      const big = r.width > 220;
-      seedNetflixCap(fill, bins, big ? 1.0 : 0.7);
-      entry = {
-        fill,
-        cooldown: new Float32Array(bins),
-        lastY: y,
-        lastX: x
-      };
-      ledgeMap.set(el, entry);
+    let st = !reset ? ledgeState.get(el) : null;
+    if (!st || st.puffs.length !== count) {
+      const puffs = Array.from({ length: count }, (_, i) => {
+        const t = count === 1 ? 0.5 : i / (count - 1);
+        const arch = Math.pow(Math.sin(t * Math.PI), 0.85);
+        return {
+          t,
+          fill: (0.35 + Math.random() * 0.45) * arch,
+          cooldown: 1.5 + Math.random() * 3.5
+        };
+      });
+      st = { puffs, lastTop: r.top };
+      ledgeState.set(el, st);
     } else {
-      // Se l'utente sta scrollando velocemente, scuoti via un po' di neve come nella realtà
-      const dy = Math.abs(y - entry.lastY);
-      if (dy > 14) {
-        const shake = Math.min(0.45, dy * 0.008);
-        for (let i = 0; i < bins; i++) {
-          if (entry.fill[i] > 3 && Math.random() < shake) {
-            const drop = entry.fill[i] * 0.55;
-            entry.fill[i] -= drop;
-            spawnAvalanche(x + (i / Math.max(1, bins - 1)) * w, y, drop, (Math.random() - 0.5) * 35);
+      const deltaY = r.top - st.lastTop;
+      if (Math.abs(deltaY) > 10) {
+        // Piccola scossa naturale durante lo scroll
+        for (let i = 0; i < st.puffs.length; i++) {
+          const p = st.puffs[i];
+          if (p.fill > 0.45 && Math.random() < 0.25) {
+            const px = r.left + radius * 0.5 + p.t * Math.max(1, r.width - radius);
+            spawnDrip(px, r.top + 1, p.fill * 0.5);
+            p.fill *= 0.45;
           }
         }
       }
-      entry.lastY = y;
-      entry.lastX = x;
+      st.lastTop = r.top;
     }
 
-    next.push({
-      el,
-      x,
-      y,
-      w,
-      bins,
-      fill: entry.fill,
-      cooldown: entry.cooldown,
-      isPill
-    });
+    next.push({ el, rect: r, radius, puffs: st.puffs });
   }
   ledges = next;
 }
 
-function spawnAvalanche(x, y, height, vx) {
-  if (chunks.length > 70) return;
-  const radius = Math.max(2.2, Math.min(6.5, height * 0.42));
-  chunks.push({
+function spawnDrip(x, y, amount) {
+  if (drips.length > 32) return;
+  drips.push({
     x,
-    y: y - height * 0.4,
-    vx: vx + (Math.random() - 0.5) * 18,
-    vy: 18 + Math.random() * 26,
-    r: radius,
-    life: 1,
-    rot: Math.random() * Math.PI * 2,
-    vrot: (Math.random() - 0.5) * 4
+    y,
+    vy: 14 + Math.random() * 14,
+    len: 4 + amount * 9,
+    alpha: 0.72
   });
 }
 
-function depositSnow(ledge, x, amount) {
-  const idx = Math.floor((x - ledge.x) / BIN_WIDTH);
-  if (idx < 0 || idx >= ledge.bins) return;
-
-  const add = (val, i) => {
-    if (i < 0 || i >= ledge.bins) return;
-    const t = i / Math.max(1, ledge.bins - 1);
-    const edgeFactor = 0.36 + 0.64 * Math.sin(t * Math.PI);
-    const cap = MAX_SNOW_HEIGHT * edgeFactor;
-    ledge.fill[i] = Math.min(cap * 1.08, ledge.fill[i] + val);
-
-    // Quando un tratto è pieno, si stacca un blocco/valanga di neve che cade
-    if (ledge.fill[i] >= cap && ledge.cooldown[i] <= 0) {
-      const shed = cap * (0.48 + Math.random() * 0.24);
-      ledge.fill[i] = Math.max(2.2, ledge.fill[i] - shed);
-      if (i > 0) ledge.fill[i - 1] = Math.max(2.0, ledge.fill[i - 1] - shed * 0.35);
-      if (i < ledge.bins - 1) ledge.fill[i + 1] = Math.max(2.0, ledge.fill[i + 1] - shed * 0.35);
-      ledge.cooldown[i] = 2.6 + Math.random() * 2.2;
-      const sideBias = t < 0.35 ? -28 : t > 0.65 ? 28 : (Math.random() - 0.5) * 32;
-      spawnAvalanche(ledge.x + (i / Math.max(1, ledge.bins - 1)) * ledge.w, ledge.y, shed, sideBias);
-    }
-  };
-
-  add(amount, idx);
-  add(amount * 0.72, idx - 1);
-  add(amount * 0.72, idx + 1);
-  add(amount * 0.38, idx - 2);
-  add(amount * 0.38, idx + 2);
-}
-
-function drawLedgeSnow(ledge, t) {
-  const { x, y, w, bins, fill, isPill } = ledge;
-  let maxH = 0;
-  for (let i = 0; i < bins; i++) {
-    if (fill[i] > maxH) maxH = fill[i];
-  }
-  if (maxH < 0.8) return;
+function drawRoundedCap(ledge, t) {
+  const { rect: r, radius, puffs } = ledge;
+  const innerLeft = r.left + Math.min(radius, r.width * 0.25);
+  const innerRight = r.right - Math.min(radius, r.width * 0.25);
+  const span = Math.max(8, innerRight - innerLeft);
 
   ctx.save();
+  // Maschera morbida lungo il bordo superiore arrotondato
   ctx.beginPath();
-  ctx.moveTo(x - 2, y + 3);
-  ctx.lineTo(x - 2, y - fill[0] * 0.45);
+  ctx.roundRect(r.left - 2, r.top - 16, r.width + 4, 24, [radius + 2, radius + 2, 0, 0]);
+  ctx.clip();
 
-  for (let i = 0; i < bins; i++) {
-    const px = x + (i / (bins - 1)) * w;
-    const breathe = Math.sin(t * 1.6 + i * 0.45) * 0.3;
-    const py = y - Math.max(0.5, fill[i] + breathe) + 1.5;
-    if (i === 0) {
-      ctx.lineTo(px, py);
-    } else {
-      const prevX = x + ((i - 1) / (bins - 1)) * w;
-      const prevY = y - Math.max(0.5, fill[i - 1] + breathe) + 1.5;
-      const cx = (prevX + px) * 0.5;
-      const cy = (prevY + py) * 0.5;
-      ctx.quadraticCurveTo(prevX, prevY, cx, cy);
-    }
+  // Cuscinetti organici (cerchi sovrapposti con sfumatura)
+  for (let i = 0; i < puffs.length; i++) {
+    const p = puffs[i];
+    if (p.fill < 0.08) continue;
+    const cx = innerLeft + p.t * span;
+    const wobble = Math.sin(t * 1.3 + i * 0.9) * 0.8;
+    const h = p.fill * 11;
+    const cy = r.top + radius * 0.28 - h * 0.42 + wobble;
+    const rx = Math.max(7, (span / puffs.length) * 1.15);
+    const ry = Math.max(4, h * 0.68);
+
+    const g = ctx.createRadialGradient(cx, cy - ry * 0.25, ry * 0.1, cx, cy, Math.max(rx, ry));
+    g.addColorStop(0, "rgba(255, 255, 255, 0.96)");
+    g.addColorStop(0.65, "rgba(242, 247, 255, 0.82)");
+    g.addColorStop(1, "rgba(242, 247, 255, 0)");
+
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
-
-  ctx.lineTo(x + w + 2, y - fill[bins - 1] * 0.45);
-  ctx.lineTo(x + w + 2, y + 3);
-  ctx.closePath();
-
-  const grad = ctx.createLinearGradient(0, y - MAX_SNOW_HEIGHT - 2, 0, y + 4);
-  grad.addColorStop(0, "rgba(255, 255, 255, 0.99)");
-  grad.addColorStop(0.55, "rgba(244, 248, 255, 0.95)");
-  grad.addColorStop(1, isPill ? "rgba(220, 234, 255, 0.72)" : "rgba(215, 230, 252, 0.85)");
-
-  ctx.fillStyle = grad;
-  ctx.shadowColor = "rgba(255, 255, 255, 0.55)";
-  ctx.shadowBlur = 8;
-  ctx.fill();
-
-  ctx.lineWidth = 1.4;
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.88)";
-  ctx.stroke();
   ctx.restore();
 }
 
@@ -293,31 +219,30 @@ function drawFrame(now) {
   rafId = 0;
   if (!ctx || !canvas || !document.body.classList.contains("holiday-active")) return;
 
-  const dt = lastTime ? Math.min(0.035, (now - lastTime) * 0.001) : 0.016;
+  const dt = lastTime ? Math.min(0.032, (now - lastTime) * 0.001) : 0.016;
   lastTime = now;
 
-  if (now - lastLedgerSync > 120) {
-    lastLedgerSync = now;
+  if (now - lastSync > 160) {
+    lastSync = now;
     syncLedges(false);
   }
 
   const w = window.innerWidth;
   const h = window.innerHeight;
+  const t = now * 0.001;
   ctx.clearRect(0, 0, w, h);
 
-  const t = now * 0.001;
-
-  // 1. Fiocchi di sfondo sfocati
+  // 1. Neve di sfondo sfocata
   ctx.save();
-  ctx.filter = "blur(1.4px)";
+  ctx.filter = "blur(1.6px)";
   for (const f of flakes) {
-    if (f.layer !== 0) continue;
+    if (f.depth !== 0) continue;
     if (!reducedMotion) {
       f.y += f.vy * dt;
-      f.x += (f.vx + Math.sin(t * 0.85 + f.phase) * 11) * dt;
+      f.x += (f.drift + Math.sin(t * 0.7 + f.phase) * 9) * dt;
       if (f.y > h + 10) { f.y = -10; f.x = Math.random() * w; }
-      if (f.x < -14) f.x = w + 14;
-      if (f.x > w + 14) f.x = -14;
+      if (f.x < -12) f.x = w + 12;
+      if (f.x > w + 12) f.x = -12;
     }
     ctx.beginPath();
     ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
@@ -326,88 +251,82 @@ function drawFrame(now) {
   }
   ctx.restore();
 
-  // 2. Aggiorna cooldown e disegna i cumuli di neve
+  // 2. Cuscinetti arrotondati sui pulsanti e barre
   for (const ledge of ledges) {
     if (!reducedMotion) {
-      for (let i = 0; i < ledge.bins; i++) {
-        if (ledge.cooldown[i] > 0) ledge.cooldown[i] = Math.max(0, ledge.cooldown[i] - dt);
-        // Lieve assestamento verso i vicini per un profilo più fluido
-        if (i > 0 && i < ledge.bins - 1) {
-          const avg = (ledge.fill[i - 1] + ledge.fill[i + 1]) * 0.5;
-          ledge.fill[i] += (avg - ledge.fill[i]) * Math.min(1, dt * 1.4);
+      for (let i = 0; i < ledge.puffs.length; i++) {
+        const p = ledge.puffs[i];
+        if (p.cooldown > 0) p.cooldown = Math.max(0, p.cooldown - dt);
+        // Lieve fusione/scivolamento quando il cuscinetto è pieno
+        if (p.fill > 0.92 && p.cooldown <= 0) {
+          const px = ledge.rect.left + ledge.radius * 0.5 + p.t * Math.max(1, ledge.rect.width - ledge.radius);
+          spawnDrip(px, ledge.rect.top + 2, p.fill);
+          p.fill = 0.32;
+          p.cooldown = 3.2 + Math.random() * 3.0;
         }
       }
     }
-    drawLedgeSnow(ledge, t);
+    drawRoundedCap(ledge, t);
   }
 
-  // 3. Fiocchi medi e in primo piano + accumulo
+  // 3. Gocciolamenti sottili che scendono dai bordi (stile Netflix)
+  for (let i = drips.length - 1; i >= 0; i--) {
+    const d = drips[i];
+    if (!reducedMotion) {
+      d.vy += 46 * dt;
+      d.y += d.vy * dt;
+      d.alpha -= dt * 0.55;
+    }
+    if (d.alpha <= 0 || d.y > h + 20) {
+      drips.splice(i, 1);
+      continue;
+    }
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,255,255,${Math.max(0, d.alpha)})`;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(d.x, d.y);
+    ctx.lineTo(d.x, d.y + Math.min(14, d.len));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 4. Fiocchi medi e in primo piano + accumulo morbido
   for (const f of flakes) {
-    if (f.layer === 0) continue;
+    if (f.depth === 0) continue;
     const prevY = f.y;
     if (!reducedMotion) {
       f.y += f.vy * dt;
-      f.x += (f.vx + Math.sin(t * 1.2 + f.phase) * (f.layer === 2 ? 22 : 13)) * dt;
+      f.x += (f.drift + Math.sin(t * 1.05 + f.phase) * (f.depth === 2 ? 16 : 10)) * dt;
 
-      let landed = false;
       for (const ledge of ledges) {
-        if (f.x >= ledge.x && f.x <= ledge.x + ledge.w) {
-          const topY = ledge.y;
-          if (prevY <= topY + 3 && f.y >= topY - 1) {
-            depositSnow(ledge, f.x, f.layer === 2 ? 1.55 : 0.98);
-            landed = true;
-            break;
-          }
+        const r = ledge.rect;
+        if (f.x >= r.left && f.x <= r.right && prevY <= r.top + 2 && f.y >= r.top - 1) {
+          const ratio = Math.max(0, Math.min(1, (f.x - r.left) / Math.max(1, r.width)));
+          const idx = Math.min(ledge.puffs.length - 1, Math.floor(ratio * ledge.puffs.length));
+          const p = ledge.puffs[idx];
+          p.fill = Math.min(1.08, p.fill + (f.depth === 2 ? 0.055 : 0.032));
+          if (idx > 0) ledge.puffs[idx - 1].fill = Math.min(1.0, ledge.puffs[idx - 1].fill + 0.015);
+          if (idx < ledge.puffs.length - 1) ledge.puffs[idx + 1].fill = Math.min(1.0, ledge.puffs[idx + 1].fill + 0.015);
+          f.y = -10 - Math.random() * 18;
+          f.x = Math.random() * w;
+          break;
         }
       }
 
-      if (landed || f.y > h + 12) {
-        f.y = -12 - Math.random() * 24;
+      if (f.y > h + 12) {
+        f.y = -12 - Math.random() * 20;
         f.x = Math.random() * w;
       }
-      if (f.x < -16) f.x = w + 16;
-      if (f.x > w + 16) f.x = -16;
+      if (f.x < -14) f.x = w + 14;
+      if (f.x > w + 14) f.x = -14;
     }
 
-    ctx.save();
-    if (f.layer === 2) {
-      ctx.shadowColor = "rgba(255,255,255,0.45)";
-      ctx.shadowBlur = 4;
-    }
     ctx.beginPath();
     ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
     ctx.fillStyle = `rgba(255,255,255,${f.alpha})`;
     ctx.fill();
-    ctx.restore();
-  }
-
-  // 4. Blocchi / valanghe di neve che cadono quando il bordo è pieno
-  for (let i = chunks.length - 1; i >= 0; i--) {
-    const c = chunks[i];
-    if (!reducedMotion) {
-      c.vy += 175 * dt; // gravità fluida
-      c.vx *= 1 - dt * 0.45;
-      c.x += c.vx * dt;
-      c.y += c.vy * dt;
-      c.rot += c.vrot * dt;
-      if (c.y > h - 90) c.life -= dt * 1.6;
-    }
-    if (c.life <= 0 || c.y > h + 30) {
-      chunks.splice(i, 1);
-      continue;
-    }
-
-    ctx.save();
-    ctx.translate(c.x, c.y);
-    ctx.rotate(c.rot);
-    ctx.globalAlpha = Math.max(0, Math.min(1, c.life * 0.95));
-    ctx.beginPath();
-    ctx.ellipse(0, 0, c.r * 1.25, c.r * 0.85, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255,255,255,0.96)";
-    ctx.shadowColor = "rgba(255,255,255,0.5)";
-    ctx.shadowBlur = 6;
-    ctx.fill();
-    ctx.restore();
   }
 
   if (!reducedMotion && !document.hidden) {
@@ -489,7 +408,7 @@ export function applyHolidayMode() {
   } else {
     stopLoop();
     ledges = [];
-    chunks = [];
+    drips = [];
     if (ctx && canvas) ctx.clearRect(0, 0, canvas.width, canvas.height);
   }
 }
