@@ -1149,7 +1149,7 @@ if(ty==="none"||playv<.02)return;
 g.globalAlpha=Math.min(1,playv*1.2);
 if(ty==="dust")dust(g,W,W,t,P);
 else if(ty==="snow"){g.globalCompositeOperation="source-over";for(let i=0;i<80;i++){const u=fr((aseeds[i%26]||.3)*13.1+i*.618),d=1+i%3,x=W*fr(u*7.3+par.x*.04*d),y=W*fr(t*.028*d*(.4+u)+u*5),r=(.8+d*1.2)*W/390;g.fillStyle="rgba(255,255,255,"+(.3+.14*d)+")";g.beginPath();g.arc(x,y,r,0,7);g.fill()}}
-else if(ty==="embers"){g.globalCompositeOperation="lighter";for(let i=0;i<40;i++){const u=fr((aseeds[i%26]||.3)*11.7+i*.527),x=W*fr(u*5.3+Math.sin(t*.7+i)*.015+par.x*.03),y=W*(1-fr(t*.05*(.5+u)+u*4)),r=W*(.004+.006*fr(u*9.1)),f=.5+.5*Math.sin(t*(5+u*6)+i);g.fillStyle="rgba(255,"+(120+90*u|0)+",40,"+(.35+.5*f)+")";g.beginPath();g.arc(x,y,r*(1+f),0,7);g.fill()}}
+else if(ty==="embers"){g.globalCompositeOperation="lighter";for(let i=0;i<55;i++){const u=fr((aseeds[i%26]||.3)*11.7+i*.527),x=W*fr(u*5.3+Math.sin(t*1.1+i*1.7)*.025+par.x*.03),y=W*(1-fr(t*(.09+.08*u)+u*4)),r=Math.max(1.2,W*(.0022+.0032*fr(u*9.1))),f=.5+.5*Math.sin(t*(7+u*8)+i);g.fillStyle="rgba(255,"+(135+85*u|0)+",45,"+(.28+.45*f)+")";g.beginPath();g.arc(x,y,r*(.75+.45*f),0,7);g.fill()}}
 else if(ty==="bokeh"){g.globalCompositeOperation="lighter";for(let i=0;i<22;i++){const u=aseeds[i]||0,x=W*fr(u*7.13+t*.012*(1+i%5)+par.x*.03),y=W*(1-fr(t*.04*(.5+u)+u*3)),r=W*(.02+.04*fr(u*13.7)),c=apal[i%apal.length];g.fillStyle="rgba("+c.join(",")+","+(.16+.2*P)+")";g.beginPath();g.arc(x,y,r,0,7);g.fill()}}
 else if(ty==="rain"){g.globalCompositeOperation="source-over";g.lineCap="round";for(let i=0;i<90;i++){const u=fr((aseeds[i%26]||.3)*19.3+i*.711),x=W*fr(u*9.7+par.x*.02),y=W*fr(t*(1.1+u*.9)+u*7),len=W*(.035+.05*u);g.strokeStyle="rgba(210,225,255,"+(.12+.18*u)+")";g.lineWidth=(1+u*1.6)*W/390;g.beginPath();g.moveTo(x,y);g.lineTo(x-len*.18,y+len);g.stroke()}}
 else if(ty==="stars"){g.globalCompositeOperation="lighter";for(let i=0;i<46;i++){const u=fr((aseeds[i%26]||.3)*23.1+i*.337),x=W*fr(u*8.1),y=W*fr(u*5.3+i*.13)*.85,f=.5+.5*Math.sin(t*(1.5+u*3)+i*3),r=(.7+u*1.8)*W/390;g.fillStyle="rgba(255,248,235,"+(.25+.65*f)+")";g.beginPath();g.arc(x,y,r,0,7);g.fill()}const ph=fr(t/5.5);if(ph<.18){const k2=ph/.18,sd=Math.floor(t/5.5),x0=W*(.15+.7*fr(sd*.371)),y0=W*.12*(1+fr(sd*.77));g.strokeStyle="rgba(255,255,255,"+(1-k2)*.8+")";g.lineWidth=2*W/390;g.beginPath();g.moveTo(x0+k2*W*.35,y0+k2*W*.2);g.lineTo(x0+k2*W*.35-W*.12,y0+k2*W*.2-W*.07);g.stroke()}}
@@ -1173,10 +1173,12 @@ for(let q=0;q<2;q++){const cx=lay.width*(.5+.36*Math.sin(t*(.18+.06*q)+ase*(q+1)
 l.globalCompositeOperation="destination-out";const fg=l.createLinearGradient(0,lay.height*.66,0,lay.height);fg.addColorStop(0,"rgba(0,0,0,0)");fg.addColorStop(1,"rgba(0,0,0,1)");l.fillStyle=fg;l.fillRect(0,0,lay.width,lay.height);
 l.globalCompositeOperation="source-over";g.drawImage(lay,0,0,W,W)}}
 if(!hv){
+const isFire=(curMode()===6)&&(FXK[fxGet(tracks[cur])]==="auto");
+if(!isFire){
 g.save();g.globalCompositeOperation="lighter";
 for(let i=0;i<24;i++){const u=aseeds[i]||0,x=W*fr(u*7.13+t*.014*(1+i%4)+par.x*.025),y=W*(1-fr(t*.038*(.5+u)+u*3.1)),r=W*(.005+.012*fr(u*13.7)),a=(.18+.22*Math.sin(t*(1.1+u*2)+i))*(0.45+0.55*playv);
 g.fillStyle="rgba(220,235,255,"+a+")";g.beginPath();g.arc(x,y,r,0,7);g.fill()}
-g.restore();
+g.restore()}
 fxDraw(g,W,t,P)}
 if(arip){const q=(performance.now()-arip.t0)/900;if(q>=1)arip=null;else{g.strokeStyle="rgba(255,255,255,"+.75*(1-q)+")";g.lineWidth=6*(1-q)+1;g.beginPath();g.arc(arip.x,arip.y,q*W*.95,0,7);g.stroke();g.fillStyle="rgba(255,255,255,"+.12*(1-q)+")";g.fill()}}}
 function aniFrame(ts){
@@ -1239,15 +1241,17 @@ float hi=smoothstep(uFlk,1.,l+sa*.35);
 if(m>2.5&&m<3.5){float g=step(.94,fract(sin(floor(uT*2.5))*43758.))*pl;vec2 o=vec2(.009*g,0.);c.r=sm(uA,uv+o,d).r;c.b=sm(uA,uv-o,d).b;c*=1.-.045*sin(uv.y*900.)*pl;c+=vec3(0.,0.,.03)*g;}
 if(m>3.5&&m<4.5){float fl=pow(max(0.,sin(uT*.65)*sin(uT*1.7)),12.)*pl;c=c*(.85+.26*fl)+fl*.22;}
 if(m>4.5&&m<5.5){
-  float rise=smoothstep(.95,.1,uv.y);
-  float wave=nz(vec2(uv.x*14.+uT*.8,uv.y*9.-uT*4.2));
-  float wisps=nz(vec2(uv.x*28.-uT*1.3,uv.y*18.-uT*7.5));
-  float tongue=smoothstep(.35,.92,wave*.65+wisps*.45)*rise;
-  vec2 fuv=clamp(uv+vec2((wave-.5)*.035*rise,-tongue*.055*pl),vec2(.002),vec2(.998));
+  float base=smoothstep(.98,.42,uv.y);
+  float n1=fbm(vec2(uv.x*4.8+uT*.25,uv.y*3.4-uT*1.15));
+  float n2=fbm(vec2(uv.x*9.5-uT*.38,uv.y*6.2-uT*1.9));
+  float flame=smoothstep(.36,.94,(n1*.65+n2*.45)*base*1.22);
+  vec2 fuv=clamp(uv+vec2((n1-.5)*.018*base,-flame*.024*pl),vec2(.003),vec2(.997));
   vec3 ftex=texture2D(uA,(fuv-.5)*uCrop+.5).rgb;
-  vec3 fireCol=mix(vec3(1.,.22,.03),vec3(1.,.82,.28),clamp(tongue*1.25+hi*.35,0.,1.));
-  c=mix(c,mix(ftex,fireCol,.55),tongue*.65*pl);
-  c+=fireCol*(.22+.18*sin(uT*9.+uv.x*24.))*rise*pl;
+  vec3 ember=mix(vec3(.78,.22,.05),vec3(1.,.56,.16),flame);
+  float flick=.88+.12*sin(uT*4.5+uv.x*10.+n1*4.);
+  c=mix(c,ftex,.22*flame*pl);
+  c+=ember*flame*(.12+.07*hi)*flick*pl;
+  c*=mix(vec3(1.),vec3(1.05,.97,.93),.16*base*pl);
 }
 if(m>5.5&&m<6.5){vec3 b=(sm(uA,uv+vec2(.011,0.),d)+sm(uA,uv-vec2(.011,0.),d)+sm(uA,uv+vec2(0.,.011),d)+sm(uA,uv-vec2(0.,.011),d))*.25;c+=b*b*(.45+1.05*uP)*pl;c=mix(c,c.gbr,(.5+.5*sin(uT*.45))*.28*pl*hi);c*=1.+.1*uP*pl;}
 if(m>6.5&&m<7.5){float f=fbm(uv*3.+vec2(uT*.028,uT*.018))*.9+fbm(uv*6.-vec2(uT*.045,0.))*.4;c=mix(c,vec3(.86,.89,.93),clamp(f-.35,0.,1.)*.5*pl*(1.-d*.4));}
@@ -1263,7 +1267,7 @@ c+=vec3(1.,.96,.9)*sw*.055*pl*(.6+d);
 c+=(hh(uv*vec2(612.,613.)+fract(uT))-.5)*.024*pl;
 gl_FragColor=vec4(c,1.);}`;
 glOk=glInit();
-const MODES=["Auto","Respiro","Acqua","Vento","Glitch","Pioggia","Fuoco","Neon","Nebbia","Stelle","Cinema"],MODEFX=["dust","bokeh","dust","none","rain","embers","bokeh","none","stars","dust"];
+const MODES=["Auto","Respiro","Acqua","Vento","Glitch","Pioggia","Fuoco","Neon","Nebbia","Stelle","Cinema"],MODEFX=["dust","bokeh","dust","none","rain","none","bokeh","none","stars","dust"];
 function profile(t,f){const u=k=>hsh(t.key+k)/4294967295,m=u("m");let c;
 if(f.L<.3&&f.S<.25)c=[4,7,8,9];else if(f.L<.3)c=[5,6,3,8,4];else if(f.warm>.08&&f.L>.5)c=[2,1,0,9];else if(f.warm<-.08)c=[1,4,7,0];else if(f.S>.45)c=[6,3,9,1,5];else c=[0,2,9,1,7,8];
 const mx=Math.max(...f.avg)||1;
