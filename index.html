@@ -1219,22 +1219,29 @@ float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i)
 float fbm(vec2 p){return .5*nz(p)+.25*nz(p*2.03)+.125*nz(p*4.1);}
 vec3 sm(sampler2D s,vec2 uv,float d){
 vec2 q=uv;float pl=uPlay;float m=uMode;
-q+=uPar*(d-.42)*.052*pl;
-float z=1.07+.042*sin(uT*.21*uZs)*pl+.032*uP*pl+.08*uTr;
-if(m<.5){q.x+=sin(uT*.95+q.y*6.+d*2.5)*.0032*uAmp*d*pl;q.y+=cos(uT*.72+q.x*7.5)*.0024*uAmp*pl;}
-else if(m<1.5){vec2 c=vec2(.5+.22*sin(uT*.28),.5+.22*cos(uT*.24));vec2 dv=q-c;float r=length(dv);q+=dv/(r+.0001)*sin(r*42.-uT*2.8)*.005*pl*exp(-r*2.1)*uAmp;}
-else if(m<2.5){q.x+=sin(uT*1.15+q.y*4.5+d*2.)*.014*pl*uAmp*(.35+q.y);q.y+=cos(uT*.82+q.x*3.8)*.0038*pl;}
-else if(m<3.5){float g=step(.94,fract(sin(floor(uT*2.5))*43758.))*pl;float band=floor(q.y*18.);q.x+=(hh(vec2(band,floor(uT*10.)))-.5)*.045*g*uAmp;}
-else if(m<4.5){q.y+=sin(q.x*52.+uT*4.2)*.001*pl+(nz(vec2(q.x*36.,q.y*3.-uT*1.8))-.5)*.005*pl;}
-else if(m<5.5){q.x+=sin(q.y*30.-uT*3.6)*.004*(1.-q.y*.55)*pl*uAmp;q.y+=cos(q.x*20.-uT*2.4)*.0018*pl;}
-else if(m>8.5){z+=(d-.5)*.065*sin(uT*.42)*pl;}
-q=(q-.5)/z+.5+uZd*.013*sin(uT*.14*uZs)*pl;
+float obj=smoothstep(.45,.88,d);
+float bg=1.-obj;
+float flow=fbm(uv*3.2+vec2(uT*.12,-uT*.18))-.5;
+float edge=smoothstep(.04,.22,abs(d-.55));
+q+=uPar*(d-.42)*(.022+.095*obj)*pl;
+float z=1.025+.016*sin(uT*.21*uZs)*pl*bg+.014*uP*pl*bg+.06*uTr;
+if(m<.5){q.x+=sin(uT*.95+q.y*6.+d*4.5)*.0055*uAmp*obj*pl;q.y+=cos(uT*.72+q.x*7.5)*.004*uAmp*obj*pl;}
+else if(m<1.5){vec2 c=vec2(.5+.22*sin(uT*.28),.5+.22*cos(uT*.24));vec2 dv=q-c;float r=length(dv);q+=dv/(r+.0001)*sin(r*42.-uT*2.8)*.009*pl*exp(-r*2.1)*uAmp*(.25+.85*obj);}
+else if(m<2.5){q.x+=sin(uT*1.15+q.y*4.5+d*3.5)*.022*pl*uAmp*(.2+q.y)*(.3+.9*obj);q.y+=cos(uT*.82+q.x*3.8)*.005*pl*obj;}
+else if(m<3.5){float g=step(.94,fract(sin(floor(uT*2.5))*43758.))*pl;float band=floor(q.y*18.);q.x+=(hh(vec2(band,floor(uT*10.)))-.5)*.065*g*uAmp*obj;}
+else if(m<4.5){q.y+=sin(q.x*52.+uT*4.2)*.0018*pl*obj+(nz(vec2(q.x*36.,q.y*3.-uT*1.8))-.5)*.008*pl*obj;}
+else if(m<5.5){float fmask=smoothstep(.98,.38,uv.y)*(.35+.85*obj);q.x+=sin(q.y*24.-uT*2.8+flow*4.)*.007*fmask*pl*uAmp;q.y-=fbm(vec2(uv.x*5.,uv.y*4.-uT*1.4))*.014*fmask*pl*uAmp;}
+else if(m>8.5){z+=(d-.5)*.09*sin(uT*.42)*pl;}
+q+=vec2(flow,-flow*.6)*.012*obj*edge*pl;
+q=(q-.5)/z+.5+uZd*.007*sin(uT*.14*uZs)*pl*bg;
 q=(q-.5)*uCrop+.5;
 return texture2D(s,q).rgb;}
 void main(){
 vec2 uv=v;float d=texture2D(uD,uv).r;float m=uMode;float pl=uPlay;
-vec3 c=sm(uA,uv,d);
-if(uMix<1.){c=mix(sm(uB,uv,d),c,smoothstep(0.,1.,uMix));}
+float obj=smoothstep(.45,.88,d);
+vec2 puv=clamp(uv+uPar*obj*.018*pl,vec2(.002),vec2(.998));
+vec3 c=sm(uA,puv,d);
+if(uMix<1.){c=mix(sm(uB,puv,d),c,smoothstep(0.,1.,uMix));}
 float l=dot(c,vec3(.299,.587,.114));
 float sa=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
 float hi=smoothstep(uFlk,1.,l+sa*.35);
@@ -1242,13 +1249,13 @@ if(m>2.5&&m<3.5){float g=step(.94,fract(sin(floor(uT*2.5))*43758.))*pl;vec2 o=ve
 if(m>3.5&&m<4.5){float fl=pow(max(0.,sin(uT*.65)*sin(uT*1.7)),12.)*pl;c=c*(.85+.26*fl)+fl*.22;}
 if(m>4.5&&m<5.5){
   float base=smoothstep(.98,.42,uv.y);
-  float n1=fbm(vec2(uv.x*4.8+uT*.25,uv.y*3.4-uT*1.15));
-  float n2=fbm(vec2(uv.x*9.5-uT*.38,uv.y*6.2-uT*1.9));
+  float n1=fbm(vec2(puv.x*4.8+uT*.25,puv.y*3.4-uT*1.15));
+  float n2=fbm(vec2(puv.x*9.5-uT*.38,puv.y*6.2-uT*1.9));
   float flame=smoothstep(.36,.94,(n1*.65+n2*.45)*base*1.22);
-  vec2 fuv=clamp(uv+vec2((n1-.5)*.018*base,-flame*.024*pl),vec2(.003),vec2(.997));
+  vec2 fuv=clamp(puv+vec2((n1-.5)*.018*base,-flame*.024*pl),vec2(.003),vec2(.997));
   vec3 ftex=texture2D(uA,(fuv-.5)*uCrop+.5).rgb;
   vec3 ember=mix(vec3(.78,.22,.05),vec3(1.,.56,.16),flame);
-  float flick=.88+.12*sin(uT*4.5+uv.x*10.+n1*4.);
+  float flick=.88+.12*sin(uT*4.5+puv.x*10.+n1*4.);
   c=mix(c,ftex,.22*flame*pl);
   c+=ember*flame*(.12+.07*hi)*flick*pl;
   c*=mix(vec3(1.),vec3(1.05,.97,.93),.16*base*pl);
