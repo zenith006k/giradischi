@@ -125,9 +125,9 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 .i-pause,.playing .i-play{display:none}
 .playing .i-pause{display:block}
 .queue{background:color-mix(in srgb,var(--surface) 92%,var(--bg));border:1px solid var(--line);border-radius:28px;padding:12px 18px 14px;box-shadow:0 24px 60px rgba(30,30,80,.14)}
-.queue header{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:10px 0 6px}
+.queue header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0 6px}
 h2{font:800 20px "Bricolage Grotesque",system-ui,sans-serif;margin:0}
-.queue header h2{font:800 clamp(32px,9.2vw,42px)/1.03 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.035em}
+.queue header h2{font:800 clamp(26px,7.2vw,34px)/1.05 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.03em}
 .btn{border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font:600 14px "Plus Jakarta Sans",system-ui,sans-serif;padding:10px 16px;border-radius:999px;cursor:pointer}
 .btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
 .btn.danger{background:#D92D20;color:#fff}
@@ -240,7 +240,8 @@ li.dropa{box-shadow:0 3px 0 0 var(--accent)}
 .sheet .btn{width:100%}
 .dlgb{display:flex;gap:10px;flex-wrap:wrap}
 .dlgb .btn{flex:1;padding:12px 16px;font-size:15px}
-.stick{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:20;margin:0 -8px 8px;padding:6px 8px;border-radius:16px;background:color-mix(in srgb,var(--bg) 95%,transparent)}
+.sort{margin-bottom:6px}
+.stick{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:20;margin:4px -8px 10px;padding:8px;border-radius:18px;background:color-mix(in srgb,var(--bg) 95%,transparent)}
 .stick input{width:100%;margin:0 0 8px;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:500 15px "Plus Jakarta Sans",system-ui,sans-serif}
 .where{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
 .where{flex-wrap:wrap}
@@ -392,7 +393,7 @@ body.vtall #cvid{inset:0;width:100%;height:100%}
   <section class="queue" aria-label="Coda di riproduzione">
     <header>
       <h2>Libreria</h2>
-      <label class="where">Nuovi brani<select id="wh" aria-label="Dove mettere i nuovi brani"><option value="end">in fondo</option><option value="last">dopo l’ultimo modificato</option><option value="mid">al centro</option></select></label>
+      <label class="where">Nuovi brani<select id="wh" aria-label="Dove mettere i nuovi brani"><option value="top">in alto</option><option value="end">in fondo</option><option value="last">dopo l’ultimo modificato</option><option value="mid">al centro</option></select></label>
     </header>
     <div class="np" id="np" hidden><input id="pn" maxlength="30" placeholder="Nome della playlist" aria-label="Nome della playlist"><button class="btn" id="mk">Crea</button><button class="btn ghost" id="nx">Annulla</button></div>
     <div class="plh" id="plh" hidden><div id="pth"></div><div class="pla"><b id="pln"></b><button class="btn ghost" id="pimg">Cambia immagine</button><button class="btn ghost" id="pimx" hidden>Rimuovi immagine</button></div></div>
@@ -495,7 +496,7 @@ async function add(files){
   if(okf.length>100&&!(await ask("Tanti brani insieme",okf.length+" brani sono molti per un telefono: potrebbero non entrare tutti nella memoria. Conviene aggiungerli a gruppi di 50-100. Vuoi continuare lo stesso?","Continua","Annulla"))){el.file.value="";return}
   const work=[];if(repl)dups.forEach(([t,f])=>work.push([t,f,true]));
   okf.forEach(f=>{const t={...parse(f.name),id:uid(),key:f.name+"|"+f.size,blob:f,url:URL.createObjectURL(f.type?f:new Blob([f],{type:mimeFor(f.name)}))};L.push(t);if(V!==L)V.push(t);link([t]);work.push([t,f])});
-  applyOrder();place(V,work.filter(w=>!w[2]).map(w=>w[0]));save();queue(work);invalidateNext();
+  applyOrder();place(V,work.filter(w=>!w[2]).map(w=>w[0]));remember();save();queue(work);invalidateNext();
   if(cur<0&&okf.length){tracks=V;load(0,false)}else render();
   if(!work.length)el.file.value="";
 }
@@ -762,7 +763,7 @@ function addTo(p,ts){const nw=ts.filter(t=>!p.tracks.includes(t));if(!nw.length)
 function pickPlaylist(ts){const s=$("#shs"),L=$("#shl");L.replaceChildren();const opts=lists.map((p,k)=>[p,k]).filter(([p,k])=>k&&!ts.every(t=>p.tracks.includes(t)));if(!opts.length)L.append(h("p","","Non ci sono altre playlist dove aggiungerlo: creane una con «+ Nuova»."));opts.forEach(([p])=>{const b=h("button","opt",p.name);b.onclick=()=>{s.hidden=true;addTo(p,ts)};L.append(b)});s.hidden=false}
 $("#shx").onclick=()=>{$("#shs").hidden=true};$("#shs").onclick=e=>{if(e.target.id==="shs")$("#shs").hidden=true};
 
-function place(V,ts){const mode=$("#wh").value;if(mode==="end"||!ts.length)return;const L=lists.find(p=>p.tracks===V),known=new Set((L&&ordFull[L.name])||[]),nt=ts.filter(t=>!known.has(t.key));if(!nt.length)return;const set=new Set(nt),rest=V.filter(x=>!set.has(x));let at=rest.length;if(mode==="mid")at=Math.floor(rest.length/2);else if(mode==="last"&&lastMod){const k=rest.indexOf(lastMod);if(k>-1)at=k+1}const pt=tracks===V?tracks[cur]:null;V.splice(0,V.length,...rest.slice(0,at),...nt,...rest.slice(at));if(pt)cur=V.indexOf(pt)}
+function place(V,ts){const mode=$("#wh").value;if(mode==="end"||!ts.length)return;const L=lists.find(p=>p.tracks===V),known=new Set((L&&ordFull[L.name])||[]),nt=ts.filter(t=>!known.has(t.key));if(!nt.length)return;const set=new Set(nt),rest=V.filter(x=>!set.has(x));let at=rest.length;if(mode==="top")at=0;else if(mode==="mid")at=Math.floor(rest.length/2);else if(mode==="last"&&lastMod){const k=rest.indexOf(lastMod);if(k>-1)at=k+1}const pt=tracks===V?tracks[cur]:null;V.splice(0,V.length,...rest.slice(0,at),...nt,...rest.slice(at));if(pt)cur=V.indexOf(pt)}
 const wh=$("#wh");try{wh.value=localStorage.getItem("gwh")||"end"}catch(e){}if(!wh.value)wh.value="end";wh.onchange=()=>{try{localStorage.setItem("gwh",wh.value)}catch(e){}};
 
 let nextPick=-1,nextT=null;
@@ -936,8 +937,8 @@ function fxDraw(g,W,t,P){let ty=FXK[fxGet(tracks[cur])];if(ty==="auto")ty=MODEFX
 function aniDraw(t){
   const P=lowE(),W=acv.width,g=ax,k=Math.min(1,(performance.now()-afade)/afadeD),on=animOn||rec;
   playv+=((on?1:0)-playv)*.07;
-  if(!gyroOk&&!drag2){const brAmp=(curMode()===0)?1.05:(curMode()===1?1.25:1);par.tx=on?.52*brAmp*Math.sin(t*.32+ase):0;par.ty=on?.42*brAmp*Math.cos(t*.26+ase):0}
-  par.x+=(par.tx-par.x)*.08;par.y+=(par.ty-par.y)*.08;
+  if(!gyroOk&&!drag2){const mNow=curMode();const brAmp=(mNow===0)?0.55:(mNow===1?1.25:1);const brFreq=(mNow===0)?0.22:0.32;par.tx=on?.52*brAmp*Math.sin(t*brFreq+ase):0;par.ty=on?.42*brAmp*Math.cos(t*(brFreq*.82)+ase):0}
+  const pEase=(curMode()===0)?.045:.08;par.x+=(par.tx-par.x)*pEase;par.y+=(par.ty-par.y)*pEase;
   if(ambFor!==aimg)aniAmb(aimg);
   g.globalCompositeOperation="source-over";g.globalAlpha=1;g.clearRect(0,0,W,W);
   const hv=document.body.classList.contains("hasvid");
