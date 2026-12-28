@@ -323,6 +323,26 @@ body.vtall #cvid{inset:0;width:100%;height:100%}
 @media (min-width:820px){
   .queue ul{max-height:min(62vh,560px);overflow:auto}
 }
+
+.lyr-btn{border:0;background:rgba(255,255,255,.16);color:#fff;font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif;padding:6px 12px;border-radius:999px;cursor:pointer;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.lyr-btn[aria-pressed="true"]{background:#fff;color:#15101F}
+.lyr-panel{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 64px) 18px calc(env(safe-area-inset-bottom,0px) + 22px);background:radial-gradient(circle at 50% 15%,color-mix(in srgb,var(--accent) 26%,rgba(10,8,18,.92)),rgba(8,7,14,.96));-webkit-backdrop-filter:blur(36px);backdrop-filter:blur(36px);color:#fff;opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .28s ease,transform .32s var(--spring),visibility 0s .32s}
+body.lyr-open .lyr-panel{opacity:1;visibility:visible;transform:none;transition:opacity .28s ease,transform .32s var(--spring),visibility 0s}
+.lyr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.14)}
+.lyr-meta{min-width:0;text-align:left}
+.lyr-meta b{display:block;font:800 18px "Bricolage Grotesque",system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lyr-meta small{display:block;color:rgba(255,255,255,.68);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lyr-acts{display:flex;gap:8px;flex:none}
+.lyr-scroll{flex:1;overflow-y:auto;padding:28px 6px 80px;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 86%,transparent)}
+.lyr-line{border:0;background:none;display:block;width:100%;text-align:left;padding:10px 6px;color:rgba(255,255,255,.42);font:800 clamp(22px,5.6vw,34px)/1.22 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.025em;cursor:pointer;transform-origin:left center;transition:color .28s ease,transform .32s var(--spring),filter .28s ease;filter:blur(.6px)}
+.lyr-line.plain{cursor:default;color:rgba(255,255,255,.88);filter:none;font-weight:700;font-size:clamp(19px,4.8vw,26px)}
+.lyr-line.past{color:rgba(255,255,255,.55);filter:none}
+.lyr-line.active{color:#fff;filter:none;transform:scale(1.03);text-shadow:0 0 28px color-mix(in srgb,var(--accent) 55%,transparent)}
+.lyr-empty{text-align:center;padding:48px 16px;color:rgba(255,255,255,.7)}
+.lyr-empty p{margin:0 0 16px}
+.lyr-edit{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.lyr-edit textarea{width:100%;min-height:220px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:12px;font:400 13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+
 </style>
 </head>
 <body class="tab-home">
@@ -369,6 +389,7 @@ body.vtall #cvid{inset:0;width:100%;height:100%}
       <button class="chip" id="vv" aria-label="Aggiungi un video come copertina animata">Video</button>
       <button class="chip" id="vs">Effetto</button>
       <button class="chip" id="vr">Crea video</button>
+      <button class="chip" id="vl">Testi</button>
       <button class="chip" id="vo">Opzioni</button>
       <input id="vfile" type="file" accept="video/*,image/gif" hidden>
     </div>
@@ -446,6 +467,32 @@ body.vtall #cvid{inset:0;width:100%;height:100%}
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="sheet"><h3 id="dlgt"></h3><p id="dlgp"></p><div class="dlgb"><button class="btn" id="dlgy"></button><button class="btn ghost" id="dlgn"></button></div></div></div>
 <div class="dlg" id="shs" hidden role="dialog" aria-modal="true" aria-label="Scegli una playlist"><div class="sheet"><h3>Aggiungi a una playlist</h3><div id="shl"></div><button class="btn ghost" id="shx">Chiudi</button></div></div>
 <div class="dlg" id="ms" hidden role="dialog" aria-modal="true" aria-label="Opzioni"><div class="sheet"><h3 id="mst"></h3><div id="msl"></div><button class="btn ghost" id="msx">Chiudi</button></div></div>
+<section class="lyr-panel" id="lyrPanel" aria-label="Testo del brano" hidden>
+  <div class="lyr-top">
+    <div class="lyr-meta"><b id="lyrTitle">Nessun brano</b><small id="lyrArtist">Testi sincronizzati LRC o testo semplice</small></div>
+    <div class="lyr-acts">
+      <button class="lyr-btn" id="lyrImport">Importa .lrc/.txt</button>
+      <button class="lyr-btn" id="lyrEditBtn">Modifica</button>
+      <button class="lyr-btn" id="lyrClose" aria-label="Chiudi testi">✕</button>
+    </div>
+  </div>
+  <div class="lyr-scroll" id="lyrScroll"></div>
+  <input id="lyrFile" type="file" accept=".lrc,.txt,text/plain" hidden>
+</section>
+<div class="dlg" id="lyrDlg" hidden role="dialog" aria-modal="true" aria-labelledby="lyrDlgT">
+  <div class="sheet" style="width:min(100%,560px)">
+    <h3 id="lyrDlgT">Modifica testi</h3>
+    <p>Incolla un testo in formato LRC (es. <code>[00:12.50]Strofa</code>) per la sincronizzazione riga per riga, oppure testo semplice.</p>
+    <div class="lyr-edit">
+      <textarea id="lyrTa" placeholder="[00:00.00]Prima riga...&#10;[00:05.20]Seconda riga..."></textarea>
+      <div class="dlgb">
+        <button class="btn" id="lyrSave">Salva</button>
+        <button class="btn ghost" id="lyrClear">Elimina</button>
+        <button class="btn ghost" id="lyrCancel">Chiudi</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <input id="file" type="file" multiple hidden>
 
@@ -512,6 +559,7 @@ function meta(){
   $(".cover i").style.backgroundImage=t&&t.cover?"url("+t.cover+")":"";
   bgFor(t);miniUi(t);acvLoad(t);
   if(t&&"mediaSession"in navigator)updateLockArtwork(t,true);
+  lyrLoadTrack(t);
 }
 
 let limit=80,hasMore=false,lastMod=null,animList=false,homeAnim=true;
@@ -620,7 +668,7 @@ function fit(){const d=window.devicePixelRatio||1;el.cv.width=el.cv.height=Math.
 
 on("play",()=>{kaStart();document.body.classList.add("playing");el.play.setAttribute("aria-label","Pausa");bindMs();if("mediaSession"in navigator)navigator.mediaSession.playbackState="playing";cancelAnimationFrame(raf);draw()});
 on("pause",()=>{document.body.classList.remove("playing");el.play.setAttribute("aria-label","Riproduci");if("mediaSession"in navigator)navigator.mediaSession.playbackState="paused";cancelAnimationFrame(raf);draw()});
-on("timeupdate",()=>{if(!drag)el.seek.value=audio.duration?audio.currentTime/audio.duration*100:0;el.t0.textContent=fmt(audio.currentTime);fill(el.seek);maybeFade();gapless();mpv();if("mediaSession"in navigator&&isFinite(audio.duration))try{navigator.mediaSession.setPositionState({duration:audio.duration,position:Math.min(audio.currentTime,audio.duration),playbackRate:audio.playbackRate})}catch(e){}});
+on("timeupdate",()=>{lyrSync();if(!drag)el.seek.value=audio.duration?audio.currentTime/audio.duration*100:0;el.t0.textContent=fmt(audio.currentTime);fill(el.seek);maybeFade();gapless();mpv();if("mediaSession"in navigator&&isFinite(audio.duration))try{navigator.mediaSession.setPositionState({duration:audio.duration,position:Math.min(audio.currentTime,audio.duration),playbackRate:audio.playbackRate})}catch(e){}});
 on("loadedmetadata",()=>el.t1.textContent=fmt(audio.duration));
 on("ended",()=>{if(fade)return;next(true)});
 on("error",()=>{const t=tracks[cur];if(!t)return;if(t.saved&&!t.healed){t.healed=1;if(t.url)URL.revokeObjectURL(t.url);t.url=null;ensureUrl(t).then(u=>{if(tracks[cur]===t){audio.src=u;audio.play().catch(()=>{})}}).catch(()=>say("Impossibile riprodurre questo file."));return}if(audio.getAttribute("src"))say("Impossibile riprodurre questo file.")});
@@ -1021,7 +1069,8 @@ function renderLockFrame(t,im,phase){const W=lsC.width,g=lsG;g.clearRect(0,0,W,W
 async function updateLockArtwork(t,force){if(!t||!("mediaSession"in navigator))return;const baseSrc=t.hiUrl||t.cover||"";if(!lockAnim||!baseSrc){if(lsUrl){URL.revokeObjectURL(lsUrl);lsUrl=""}try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,artwork:baseSrc?[{src:baseSrc,sizes:"512x512",type:"image/jpeg"}]:[]})}catch(e){}return}const now=Date.now();if(!force&&(lsBusy||now-lsLast<900||audio.paused))return;lsBusy=true;lsLast=now;try{const im=aimg&&aimg.complete&&aimg.naturalWidth?aimg:await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=baseSrc});renderLockFrame(t,im,now/1000);const blob=await new Promise(res=>lsC.toBlob(res,"image/jpeg",.84));if(blob&&tracks[cur]===t){const nextU=URL.createObjectURL(blob),oldU=lsUrl;lsUrl=nextU;navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,artwork:[{src:nextU,sizes:"512x512",type:"image/jpeg"}]});if(oldU)setTimeout(()=>URL.revokeObjectURL(oldU),2500)}}catch(e){}finally{lsBusy=false}}
 setInterval(()=>{if(lockAnim&&!audio.paused&&tracks[cur])updateLockArtwork(tracks[cur],false)},950);
 
-function optMenu(inNp){const t=tracks[cur],items=[];if(inNp&&t){items.push(["Animazione: "+(modeGet(t)===0?"Auto":MODES[modeGet(t)])+" (cambia)",cycleMode]);items.push(["Effetto: "+FXS[fxGet(t)]+" (cambia)",()=>$("#vs").click()]);items.push([t.vid?"Video della copertina: cambia o togli":"Aggiungi un video alla copertina",()=>$("#vv").click()]);items.push(["Crea video della copertina (8 secondi)",()=>makeVideo(false)]);items.push(["Crea video con il brano intero",()=>makeVideo(true)]);if(t.vid)items.push(["Scarica il video della copertina",()=>dlBlob(t.vid,fname(t,"copertina")+(t.vid.type.includes("mp4")?".mp4":".webm"))])}items.push(["Tema: "+THN[theme]+" (cambia)",themeNext]);items.push(["Apri il lettore quando torno nell’app: "+(openRet?"sì":"no"),()=>{openRet=!openRet;try{localStorage.setItem("gopen",openRet?"1":"0")}catch(e){}say(openRet?"Il lettore si aprirà al ritorno":"Il lettore non si aprirà da solo")}]);items.push(["Copertina animata su Lock Screen: "+(lockAnim?"sì":"no"),()=>{lockAnim=!lockAnim;try{localStorage.setItem("glockani",lockAnim?"1":"0")}catch(e){}if(tracks[cur])updateLockArtwork(tracks[cur],true);say(lockAnim?"Animazione Lock Screen attiva":"Animazione Lock Screen disattivata")}]);menu(inNp?"Opzioni copertina":"Impostazioni",items)}
+function optMenu(inNp){const t=tracks[cur],items=[];if(inNp&&t){items.push(["Animazione: "+(modeGet(t)===0?"Auto":MODES[modeGet(t)])+" (cambia)",cycleMode]);items.push(["Effetto: "+FXS[fxGet(t)]+" (cambia)",()=>$("#vs").click()]);items.push([t.vid?"Video della copertina: cambia o togli":"Aggiungi un video alla copertina",()=>$("#vv").click()]);items.push(["Crea video della copertina (8 secondi)",()=>makeVideo(false)]);items.push(["Crea video con il brano intero",()=>makeVideo(true)]);if(t.vid)items.push(["Scarica il video della copertina",()=>dlBlob(t.vid,fname(t,"copertina")+(t.vid.type.includes("mp4")?".mp4":".webm"))])}if(inNp&&t)items.push(["Testi / LRC: importa o modifica",()=>lyrOpenEditor(t)]);
+  items.push(["Tema: "+THN[theme]+" (cambia)",themeNext]);items.push(["Apri il lettore quando torno nell’app: "+(openRet?"sì":"no"),()=>{openRet=!openRet;try{localStorage.setItem("gopen",openRet?"1":"0")}catch(e){}say(openRet?"Il lettore si aprirà al ritorno":"Il lettore non si aprirà da solo")}]);items.push(["Copertina animata su Lock Screen: "+(lockAnim?"sì":"no"),()=>{lockAnim=!lockAnim;try{localStorage.setItem("glockani",lockAnim?"1":"0")}catch(e){}if(tracks[cur])updateLockArtwork(tracks[cur],true);say(lockAnim?"Animazione Lock Screen attiva":"Animazione Lock Screen disattivata")}]);menu(inNp?"Opzioni copertina":"Impostazioni",items)}
 $("#vo").onclick=()=>optMenu(true);$("#hset").onclick=()=>optMenu(false);
 $("#vs").onclick=()=>{const t=tracks[cur];if(!t)return;let m={};try{m=JSON.parse(localStorage.getItem("gfx")||"{}")}catch(e){}m[t.key]=(fxGet(t)+1)%FXS.length;try{localStorage.setItem("gfx",JSON.stringify(m))}catch(e){}say("Effetto: "+FXS[m[t.key]]);aniKick()};
 
@@ -1068,6 +1117,157 @@ if("serviceWorker"in navigator){addEventListener("load",()=>{navigator.serviceWo
 if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
 render();fit();restore().then(cloudInit);
 import("./holiday-fx.js").then(({ initHolidayFx }) => initHolidayFx()).catch(() => {});
+
+const lyrCache=new Map();
+let lyrCurId="",lyrCues=[],lyrPlain=false,lyrActive=-1,lyrUserScroll=0,lyrOpenFlag=false;
+function parseLrc(raw){
+  const lines=String(raw||"").split(/\r?\n/),cues=[];
+  for(const line of lines){
+    const tags=[...line.matchAll(/\[(\d+):(\d+(?:[.,]\d+)?)\]/g)];
+    if(!tags.length)continue;
+    const text=line.replace(/\[[^\]]+\]/g,"").trim();
+    for(const m of tags){
+      const sec=(+m[1])*60+parseFloat(m[2].replace(",","."));
+      if(isFinite(sec))cues.push({t:sec,text:text||"♪"});
+    }
+  }
+  cues.sort((a,b)=>a.t-b.t);
+  return cues;
+}
+async function lyrGetRaw(t){
+  if(!t)return "";
+  if(lyrCache.has(t.id))return lyrCache.get(t.id);
+  let raw="";
+  try{
+    const d=await dbp;
+    if(d){const rec=await idbGet(d,"meta","l:"+t.id);if(typeof rec==="string")raw=rec;else if(rec&&rec.raw)raw=rec.raw}
+  }catch(e){}
+  if(!raw){try{raw=localStorage.getItem("glyr:"+t.key)||""}catch(e){}}
+  lyrCache.set(t.id,raw);
+  return raw;
+}
+async function lyrSaveRaw(t,raw){
+  if(!t)return;
+  const clean=String(raw||"").trim();
+  lyrCache.set(t.id,clean);
+  try{localStorage.setItem("glyr:"+t.key,clean)}catch(e){}
+  try{
+    const d=await dbp;
+    if(d){
+      const s=d.transaction("meta","readwrite").objectStore("meta");
+      if(clean)s.put({raw:clean,u:Date.now()},"l:"+t.id);else s.delete("l:"+t.id);
+    }
+  }catch(e){}
+  if(tracks[cur]===t)lyrRender(t,clean);
+}
+function lyrRender(t,raw){
+  const sc=$("#lyrScroll");
+  sc.replaceChildren();
+  lyrActive=-1;
+  $("#lyrTitle").textContent=t?t.title:"Nessun brano";
+  $("#lyrArtist").textContent=t?(t.artist||"Artista sconosciuto"):"";
+  if(!t||!raw){
+    lyrCues=[];lyrPlain=false;
+    const box=h("div","lyr-empty");
+    box.append(h("p","","Nessun testo salvato per questo brano."));
+    const b1=h("button","btn","Importa file .lrc / .txt");
+    b1.onclick=()=>$("#lyrFile").click();
+    const b2=h("button","btn ghost","Incolla o scrivi testo");
+    b2.style.marginLeft="8px";
+    b2.onclick=()=>lyrOpenEditor(t);
+    box.append(b1,b2);
+    sc.append(box);
+    return;
+  }
+  const cues=parseLrc(raw);
+  if(cues.length){
+    lyrCues=cues;lyrPlain=false;
+    cues.forEach((c,i)=>{
+      const btn=h("button","lyr-line",c.text);
+      btn.onclick=()=>{audio.currentTime=Math.max(0,c.t);if(audio.paused)start();lyrUserScroll=0;lyrSync(true)};
+      sc.append(btn);
+    });
+    lyrSync(true);
+  }else{
+    lyrCues=[];lyrPlain=true;
+    raw.split(/\r?\n/).forEach(line=>{
+      const d=h("div","lyr-line plain",line.trim()?line:" ");
+      sc.append(d);
+    });
+  }
+}
+async function lyrLoadTrack(t){
+  if(!t){lyrCurId="";lyrRender(null,"");return}
+  if(lyrCurId===t.id&&lyrCache.has(t.id))return;
+  lyrCurId=t.id;
+  const raw=await lyrGetRaw(t);
+  if(tracks[cur]===t)lyrRender(t,raw);
+}
+function lyrSync(force){
+  if(!lyrOpenFlag||lyrPlain||!lyrCues.length)return;
+  const ct=audio.currentTime||0;
+  let lo=0,hi=lyrCues.length-1,idx=0;
+  while(lo<=hi){
+    const mid=(lo+hi)>>1;
+    if(lyrCues[mid].t<=ct){idx=mid;lo=mid+1}else hi=mid-1;
+  }
+  if(!force&&idx===lyrActive)return;
+  lyrActive=idx;
+  const sc=$("#lyrScroll"),nodes=sc.children;
+  for(let i=0;i<nodes.length;i++){
+    nodes[i].classList.toggle("active",i===idx);
+    nodes[i].classList.toggle("past",i<idx);
+  }
+  if(Date.now()>lyrUserScroll&&nodes[idx]){
+    nodes[idx].scrollIntoView({block:"center",behavior:"smooth"});
+  }
+}
+function lyrSetOpen(v){
+  lyrOpenFlag=!!v;
+  document.body.classList.toggle("lyr-open",lyrOpenFlag);
+  $("#lyrPanel").hidden=!lyrOpenFlag;
+  $("#vl").setAttribute("aria-pressed",lyrOpenFlag);
+  if(lyrOpenFlag){lyrUserScroll=0;lyrLoadTrack(tracks[cur]);setTimeout(()=>lyrSync(true),80)}
+}
+function lyrOpenEditor(t){
+  if(!t){say("Scegli prima un brano.");return}
+  lyrGetRaw(t).then(raw=>{
+    $("#lyrTa").value=raw||"";
+    $("#lyrDlg").hidden=false;
+    $("#lyrTa").focus();
+  });
+}
+$("#vl").onclick=()=>lyrSetOpen(!lyrOpenFlag);
+$("#lyrClose").onclick=()=>lyrSetOpen(false);
+$("#lyrImport").onclick=()=>$("#lyrFile").click();
+$("#lyrFile").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";
+  const t=tracks[cur];if(!f||!t)return;
+  try{
+    const txt=await f.text();
+    await lyrSaveRaw(t,txt);
+    say("Testo importato per «"+t.title+"».");
+  }catch(err){say("Non riesco a leggere questo file di testo.")}
+};
+$("#lyrEditBtn").onclick=()=>lyrOpenEditor(tracks[cur]);
+$("#lyrSave").onclick=async()=>{
+  const t=tracks[cur];if(!t)return;
+  await lyrSaveRaw(t,$("#lyrTa").value);
+  $("#lyrDlg").hidden=true;
+  say("Testo salvato.");
+};
+$("#lyrClear").onclick=async()=>{
+  const t=tracks[cur];if(!t)return;
+  await lyrSaveRaw(t,"");
+  $("#lyrTa").value="";
+  $("#lyrDlg").hidden=true;
+  say("Testo rimosso.");
+};
+$("#lyrCancel").onclick=()=>{$("#lyrDlg").hidden=true};
+$("#lyrDlg").onclick=e=>{if(e.target.id==="lyrDlg")$("#lyrDlg").hidden=true};
+$("#lyrScroll").addEventListener("pointerdown",()=>{lyrUserScroll=Date.now()+4500},{passive:true});
+$("#lyrScroll").addEventListener("wheel",()=>{lyrUserScroll=Date.now()+4500},{passive:true});
+
 </script>
 </body>
 </html>
