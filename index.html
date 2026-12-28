@@ -324,33 +324,46 @@ body.vtall #cvid{inset:0;width:100%;height:100%}
   .queue ul{max-height:min(62vh,560px);overflow:auto}
 }
 
-.lyr-btn{border:0;background:rgba(255,255,255,.14);color:#fff;font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif;padding:6px 12px;border-radius:999px;cursor:pointer;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14)}
+.lyr-btn{border:0;background:rgba(255,255,255,.14);color:#fff;font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif;padding:6px 11px;border-radius:999px;cursor:pointer;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.16);transition:transform .16s ease,background .2s ease}
+.lyr-btn:active{transform:scale(.94)}
 .lyr-btn[aria-pressed="true"]{background:#fff;color:#15101F}
-.lyr-panel{position:fixed;inset:0;z-index:26;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 56px) 18px calc(env(safe-area-inset-bottom,0px) + 148px);background:radial-gradient(circle at 22% 16%,color-mix(in srgb,var(--accent) 30%,rgba(14,12,20,.92)),rgba(8,7,12,.97));-webkit-backdrop-filter:blur(44px) saturate(1.45);backdrop-filter:blur(44px) saturate(1.45);color:#fff;opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .28s ease,transform .38s var(--spring),visibility 0s .38s}
-body.lyr-open .lyr-panel{opacity:1;visibility:visible;transform:none;transition:opacity .28s ease,transform .38s var(--spring),visibility 0s}
+.lyr-panel{position:fixed;inset:0;z-index:26;display:flex;flex-direction:column;overflow:hidden;padding:calc(env(safe-area-inset-top,0px) + 56px) 18px calc(env(safe-area-inset-bottom,0px) + 148px);background:#0c0a12;color:#fff;opacity:0;visibility:hidden;transform:translateY(22px) scale(.985);transition:opacity .32s cubic-bezier(.22,1,.36,1),transform .42s cubic-bezier(.22,1,.36,1),visibility 0s .42s}
+.lyr-bg{position:absolute;inset:-24%;z-index:-1;pointer-events:none;overflow:hidden;background:#0e0c14;filter:blur(64px) saturate(1.65);opacity:.92}
+.lyr-bg i{position:absolute;width:78vmax;height:78vmax;border-radius:50%;background:radial-gradient(closest-side,var(--lc,rgba(255,77,166,.45)) 0%,transparent 100%);transition:background 1.2s ease,opacity 1s ease;animation:lyrDrift 18s ease-in-out infinite alternate;will-change:transform}
+.lyr-bg i:nth-child(1){left:-22vmax;top:-16vmax;animation-duration:18s}
+.lyr-bg i:nth-child(2){right:-24vmax;top:14vmax;animation-duration:23s;animation-delay:-7s}
+.lyr-bg i:nth-child(3){left:-4vmax;bottom:-28vmax;animation-duration:27s;animation-delay:-13s}
+.lyr-bg-img{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.34;transform:scale(1.18);filter:blur(48px) saturate(1.5)}
+.lyr-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(0,0,0,.14),rgba(0,0,0,.52))}
+@keyframes lyrDrift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(10vmax,8vmax) scale(1.18)}}
+body.lyr-open .lyr-panel{opacity:1;visibility:visible;transform:none;transition:opacity .32s cubic-bezier(.22,1,.36,1),transform .42s cubic-bezier(.22,1,.36,1),visibility 0s}
 body.lyr-open .vis,body.lyr-open .anihint,body.lyr-open .gp{opacity:0;pointer-events:none;transition:opacity .22s ease}
 body.lyr-open .view{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:32;margin:0}
 body.lyr-open .npx{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:12px;z-index:32;color:#fff;background:rgba(0,0,0,.32);border-radius:50%;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 body.lyr-open .mini,body.lyr-open .tabs{z-index:36}
-.lyr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 12px;border-bottom:1px solid rgba(255,255,255,.12)}
-.lyr-meta{min-width:0;text-align:left}
+.lyr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 10px;border-bottom:1px solid rgba(255,255,255,.14);flex-wrap:wrap}
+.lyr-meta{min-width:0;text-align:left;flex:1}
 .lyr-meta b{display:block;font:800 17px "Bricolage Grotesque",system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lyr-meta small{display:block;color:rgba(255,255,255,.68);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lyr-acts{display:flex;gap:7px;flex:none}
-.lyr-scroll{flex:1;overflow-y:auto;padding:28px 8px 180px;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 84%,transparent)}
-.lyr-line{border:0;background:none;display:block;width:100%;text-align:left;padding:10px 6px;color:rgba(255,255,255,.32);font:800 clamp(23px,6.1vw,36px)/1.2 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.028em;cursor:pointer;transform-origin:left center;transition:color .35s ease,transform .46s var(--spring),filter .35s ease,opacity .35s ease;filter:blur(1.4px);opacity:.66}
-.lyr-line.plain{cursor:default;color:rgba(255,255,255,.82);filter:none;opacity:.92;font-weight:700;font-size:clamp(19px,4.8vw,25px)}
-.lyr-line.near{color:rgba(255,255,255,.66);filter:blur(.35px);opacity:.9}
-.lyr-line.past{color:rgba(255,255,255,.42);filter:blur(.55px);opacity:.76}
-.lyr-line.active{color:#fff;filter:none;opacity:1;transform:translateX(4px) scale(1.045);text-shadow:0 0 28px color-mix(in srgb,var(--accent) 55%,rgba(255,255,255,.32))}
-@keyframes lyrPulse{0%,100%{transform:translateX(4px) scale(1.045)}50%{transform:translateX(6px) scale(1.066)}}
-.lyr-line.active.singing{animation:lyrPulse 2.3s ease-in-out infinite}
-.lyr-section{display:block;width:100%;text-align:left;padding:18px 6px 4px;color:rgba(255,255,255,.38);font:700 12px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;opacity:.75}
-.lyr-empty{text-align:center;padding:42px 14px;color:rgba(255,255,255,.76)}
+.lyr-meta small{display:block;color:rgba(255,255,255,.72);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lyr-acts{display:flex;gap:6px;flex:none;align-items:center}
+.lyr-syncbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px 6px;font-size:12px;color:rgba(255,255,255,.76)}
+.lyr-syncbar .grp{display:flex;align-items:center;gap:6px}
+.lyr-syncbar .lyr-btn{padding:4px 10px;font-size:12px}
+.lyr-scroll{flex:1;overflow-y:auto;padding:34vh 8px 34vh;-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
+.lyr-scroll::-webkit-scrollbar{display:none}
+.lyr-line{border:0;background:none;display:block;width:100%;text-align:left;padding:11px 8px;color:rgba(255,255,255,.32);font:800 clamp(24px,6.3vw,37px)/1.18 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.028em;cursor:pointer;transform-origin:left center;transform:translate3d(0,0,0) scale(.96);filter:blur(2.4px);opacity:.44;transition:color .42s cubic-bezier(.22,1,.36,1),transform .56s cubic-bezier(.22,1,.36,1),filter .46s cubic-bezier(.22,1,.36,1),opacity .42s cubic-bezier(.22,1,.36,1),text-shadow .42s ease;will-change:transform,opacity,filter}
+.lyr-line.plain{cursor:default;color:rgba(255,255,255,.86);filter:none;opacity:.94;transform:none;font-weight:700;font-size:clamp(19px,4.8vw,25px)}
+.lyr-line.near{color:rgba(255,255,255,.68);filter:blur(.7px);opacity:.78;transform:translate3d(0,0,0) scale(.985)}
+.lyr-line.past{color:rgba(255,255,255,.36);filter:blur(1.4px);opacity:.5;transform:translate3d(0,-2px,0) scale(.955)}
+.lyr-line.active{color:#fff;filter:blur(0);opacity:1;transform:translate3d(4px,0,0) scale(1.04);text-shadow:0 0 28px rgba(255,255,255,.28),0 2px 18px var(--lyr-glow,rgba(255,255,255,.22))}
+@keyframes lyrGlow{0%,100%{transform:translate3d(4px,0,0) scale(1.04)}50%{transform:translate3d(6px,0,0) scale(1.058)}}
+.lyr-line.active.singing{animation:lyrGlow 2.6s ease-in-out infinite}
+.lyr-section{display:block;width:100%;text-align:left;padding:18px 8px 4px;color:rgba(255,255,255,.4);font:700 11.5px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;opacity:.75}
+.lyr-empty{text-align:center;padding:42px 14px;color:rgba(255,255,255,.8)}
 .lyr-empty p{margin:0 0 16px}
 .lyr-edit{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .lyr-edit textarea{width:100%;min-height:220px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:12px;font:400 13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
-.lyr-mini-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px 10px;font-size:12px;color:rgba(255,255,255,.72)}
+.lyr-mini-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px 10px;font-size:12px;color:rgba(255,255,255,.78)}
 /* END_LYR_CSS */</style>
 </head>
 <body class="tab-home">
@@ -476,12 +489,21 @@ body.lyr-open .mini,body.lyr-open .tabs{z-index:36}
 <div class="dlg" id="shs" hidden role="dialog" aria-modal="true" aria-label="Scegli una playlist"><div class="sheet"><h3>Aggiungi a una playlist</h3><div id="shl"></div><button class="btn ghost" id="shx">Chiudi</button></div></div>
 <div class="dlg" id="ms" hidden role="dialog" aria-modal="true" aria-label="Opzioni"><div class="sheet"><h3 id="mst"></h3><div id="msl"></div><button class="btn ghost" id="msx">Chiudi</button></div></div>
 <section class="lyr-panel" id="lyrPanel" aria-label="Testo del brano" hidden>
+  <div class="lyr-bg" id="lyrBg" aria-hidden="true"><div class="lyr-bg-img" id="lyrBgImg"></div><i></i><i></i><i></i></div>
   <div class="lyr-top">
     <div class="lyr-meta"><b id="lyrTitle">Nessun brano</b><small id="lyrArtist">Testi sincronizzati LRC o testo semplice</small></div>
     <div class="lyr-acts">
       <button class="lyr-btn" id="lyrImport">Importa .lrc/.txt</button>
       <button class="lyr-btn" id="lyrEditBtn">Modifica</button>
       <button class="lyr-btn" id="lyrClose" aria-label="Chiudi testi">✕</button>
+    </div>
+  </div>
+  <div class="lyr-syncbar" id="lyrSyncBar" hidden>
+    <span>Anticipo sync: <b id="lyrOffVal">+0.6s</b></span>
+    <div class="grp">
+      <button class="lyr-btn" id="lyrOffMinus" aria-label="Ritarda testo">-0.5s</button>
+      <button class="lyr-btn" id="lyrOffReset" aria-label="Ripristina sync">0</button>
+      <button class="lyr-btn" id="lyrOffPlus" aria-label="Anticipa testo">+0.5s</button>
     </div>
   </div>
   <div class="lyr-scroll" id="lyrScroll"></div>
@@ -1127,12 +1149,45 @@ render();fit();restore().then(cloudInit);
 import("./holiday-fx.js").then(({ initHolidayFx }) => initHolidayFx()).catch(() => {});
 
 const lyrCache=new Map();
-let lyrCurId="",lyrCues=[],lyrPlain=false,lyrActive=-1,lyrUserScroll=0,lyrOpenFlag=false,lyrOffset=0.45;
+let lyrCurId="",lyrCues=[],lyrPlain=false,lyrActive=-1,lyrUserScroll=0,lyrOpenFlag=false,lyrRaf=0;
+let lyrOffset=0.6;
+try{const sv=parseFloat(localStorage.getItem("glyr_off"));if(isFinite(sv))lyrOffset=sv}catch(e){}
 const SECTION_RE=/^(?:\(?\s*(?:intro|outro|chorus|pre-?chorus|post-?chorus|verse(?:\s*\d+)?|bridge|hook|refrain|interlude|instrumental|solo|skit|cronus|kronos|prod\.?\s*by|beat)\s*\)?|\[\s*(?:intro|outro|chorus|verse|bridge|hook|cronus|kronos)[^\]]*\])$/i;
 function isSectionLabel(s){
   const t=String(s||"").trim().replace(/^[:\-]+|[:\-]+$/g,"").trim();
   if(!t)return false;
   return SECTION_RE.test(t);
+}
+function lyrUpdateOffUi(){
+  const elOff=$("#lyrOffVal");
+  if(elOff)elOff.textContent=(lyrOffset>=0?"+":"")+lyrOffset.toFixed(1)+"s";
+}
+function lyrSetOffset(v){
+  lyrOffset=Math.max(-15,Math.min(15,Math.round(v*10)/10));
+  try{localStorage.setItem("glyr_off",String(lyrOffset))}catch(e){}
+  lyrUpdateOffUi();
+  lyrSync(true);
+}
+async function lyrUpdateBg(t){
+  const bg=$("#lyrBg"),bi=$("#lyrBgImg");
+  if(!bg||!bi)return;
+  if(!t){
+    bi.style.backgroundImage="";
+    [...bg.querySelectorAll("i")].forEach(el=>el.style.setProperty("--lc","rgba(122,77,255,.35)"));
+    document.documentElement.style.setProperty("--lyr-glow","rgba(255,255,255,.22)");
+    return;
+  }
+  bi.style.backgroundImage=t.cover?"url("+t.cover+")":"";
+  if(t.cover&&!t.pal)t.pal=await palette(t.cover);
+  if(tracks[cur]!==t)return;
+  const pal=(t.pal&&t.pal.length)?t.pal:[[122,77,255],[255,46,147],[40,30,70]];
+  const blobs=bg.querySelectorAll("i");
+  blobs.forEach((el,i)=>{
+    const c=pal[i%pal.length];
+    el.style.setProperty("--lc","rgba("+c[0]+","+c[1]+","+c[2]+",.72)");
+  });
+  const g=pal[0];
+  document.documentElement.style.setProperty("--lyr-glow","rgba("+g[0]+","+g[1]+","+g[2]+",.55)");
 }
 function parseLrc(raw){
   const lines=String(raw||"").split(/\r?\n/),cues=[];
@@ -1190,13 +1245,16 @@ async function lyrSaveRaw(t,raw){
   if(tracks[cur]===t)lyrRender(t,clean);
 }
 function lyrRender(t,raw){
-  const sc=$("#lyrScroll");
+  const sc=$("#lyrScroll"),sb=$("#lyrSyncBar");
   sc.replaceChildren();
   lyrActive=-1;
   $("#lyrTitle").textContent=t?t.title:"Nessun brano";
   $("#lyrArtist").textContent=t?(t.artist||"Artista sconosciuto"):"";
+  lyrUpdateBg(t);
+  lyrUpdateOffUi();
   if(!t||!raw){
     lyrCues=[];lyrPlain=false;
+    if(sb)sb.hidden=true;
     const box=h("div","lyr-empty");
     box.append(h("p","","Nessun testo salvato per questo brano."));
     const b1=h("button","btn","Importa file .lrc / .txt");
@@ -1211,6 +1269,7 @@ function lyrRender(t,raw){
   const cues=parseLrc(raw).filter(c=>!c.section);
   if(cues.length){
     lyrCues=cues;lyrPlain=false;
+    if(sb)sb.hidden=false;
     cues.forEach((c,i)=>{
       const btn=h("button","lyr-line",c.text);
       btn.onclick=()=>{audio.currentTime=Math.max(0,c.t-lyrOffset);if(audio.paused)start();lyrUserScroll=0;lyrSync(true)};
@@ -1219,6 +1278,7 @@ function lyrRender(t,raw){
     lyrSync(true);
   }else{
     lyrCues=[];lyrPlain=true;
+    if(sb)sb.hidden=true;
     const box=h("div","lyr-mini-bar");
     const syncBtn=h("button","lyr-btn","Sincronizza automatico al brano");
     syncBtn.onclick=async()=>{
@@ -1241,6 +1301,7 @@ function lyrRender(t,raw){
   }
 }
 async function lyrLoadTrack(t){
+  lyrUpdateBg(t);
   if(!t){lyrCurId="";lyrRender(null,"");return}
   if(lyrCurId===t.id&&lyrCache.has(t.id))return;
   lyrCurId=t.id;
@@ -1268,15 +1329,29 @@ function lyrSync(force){
     nodes[i].classList.toggle("past",i<idx);
   }
   if(Date.now()>lyrUserScroll&&nodes[idx]){
-    nodes[idx].scrollIntoView({block:"center",behavior:"smooth"});
+    const target=nodes[idx].offsetTop-sc.clientHeight/2+nodes[idx].offsetHeight/2;
+    sc.scrollTo({top:Math.max(0,target),behavior:"smooth"});
   }
+}
+function lyrLoop(){
+  lyrRaf=0;
+  if(!lyrOpenFlag||audio.paused)return;
+  lyrSync(false);
+  lyrRaf=requestAnimationFrame(lyrLoop);
+}
+function lyrStartLoop(){
+  if(!lyrRaf&&lyrOpenFlag&&!audio.paused)lyrRaf=requestAnimationFrame(lyrLoop);
+}
+function lyrStopLoop(){
+  if(lyrRaf){cancelAnimationFrame(lyrRaf);lyrRaf=0}
 }
 function lyrSetOpen(v){
   lyrOpenFlag=!!v;
   document.body.classList.toggle("lyr-open",lyrOpenFlag);
   $("#lyrPanel").hidden=!lyrOpenFlag;
   $("#vl").setAttribute("aria-pressed",lyrOpenFlag);
-  if(lyrOpenFlag){lyrUserScroll=0;lyrLoadTrack(tracks[cur]);setTimeout(()=>lyrSync(true),80)}
+  if(lyrOpenFlag){lyrUserScroll=0;lyrLoadTrack(tracks[cur]);lyrUpdateBg(tracks[cur]);setTimeout(()=>{lyrSync(true);lyrStartLoop()},80)}
+  else lyrStopLoop();
 }
 function lyrOpenEditor(t){
   if(!t){say("Scegli prima un brano.");return}
@@ -1288,6 +1363,9 @@ function lyrOpenEditor(t){
 }
 $("#vl").onclick=()=>lyrSetOpen(!lyrOpenFlag);
 $("#lyrClose").onclick=()=>lyrSetOpen(false);
+$("#lyrOffMinus").onclick=()=>lyrSetOffset(lyrOffset-0.5);
+$("#lyrOffPlus").onclick=()=>lyrSetOffset(lyrOffset+0.5);
+$("#lyrOffReset").onclick=()=>lyrSetOffset(0);
 $("#lyrImport").onclick=()=>$("#lyrFile").click();
 $("#lyrFile").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";
@@ -1316,8 +1394,8 @@ $("#lyrCancel").onclick=()=>{$("#lyrDlg").hidden=true};
 $("#lyrDlg").onclick=e=>{if(e.target.id==="lyrDlg")$("#lyrDlg").hidden=true};
 $("#lyrScroll").addEventListener("pointerdown",()=>{lyrUserScroll=Date.now()+4500},{passive:true});
 $("#lyrScroll").addEventListener("wheel",()=>{lyrUserScroll=Date.now()+4500},{passive:true});
-on("play",()=>{if(lyrOpenFlag)lyrSync(true)});
-on("pause",()=>{if(lyrOpenFlag)lyrSync(true)});
+on("play",()=>{if(lyrOpenFlag){lyrSync(true);lyrStartLoop()}});
+on("pause",()=>{lyrStopLoop();if(lyrOpenFlag)lyrSync(true)});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&lyrOpenFlag)lyrSetOpen(false)});
 </script>
 </body>
