@@ -324,41 +324,33 @@ body.vtall #cvid{inset:0;width:100%;height:100%}
   .queue ul{max-height:min(62vh,560px);overflow:auto}
 }
 
-.lyr-btn{border:0;background:rgba(255,255,255,.16);color:#fff;font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif;padding:6px 12px;border-radius:999px;cursor:pointer;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.lyr-btn{border:0;background:rgba(255,255,255,.14);color:#fff;font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif;padding:6px 12px;border-radius:999px;cursor:pointer;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14)}
 .lyr-btn[aria-pressed="true"]{background:#fff;color:#15101F}
-.lyr-panel{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 58px) 16px calc(env(safe-area-inset-bottom,0px) + 14px);background:radial-gradient(circle at 50% 12%,color-mix(in srgb,var(--accent) 34%,rgba(12,9,22,.92)),rgba(8,7,14,.96));-webkit-backdrop-filter:blur(42px) saturate(1.4);backdrop-filter:blur(42px) saturate(1.4);color:#fff;opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .28s ease,transform .34s var(--spring),visibility 0s .34s}
-body.lyr-open .lyr-panel{opacity:1;visibility:visible;transform:none;transition:opacity .28s ease,transform .34s var(--spring),visibility 0s}
-body.lyr-open .vis,body.lyr-open .anihint{opacity:0;pointer-events:none;transition:opacity .22s ease}
-body.lyr-open .view{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:48;margin:0}
-body.lyr-open .npx{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:12px;z-index:48;color:#fff;background:rgba(0,0,0,.32);border-radius:50%;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-body.lyr-open .gp{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:47;margin:0;padding:12px 16px 10px;border-radius:28px;text-align:left;color:#fff;background:linear-gradient(180deg,rgba(18,14,30,.55),rgba(10,8,18,.78));-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);border:1px solid rgba(255,255,255,.2);box-shadow:0 16px 38px rgba(0,0,0,.45)}
-body.lyr-open .gp h1{margin:0 0 1px;font-size:clamp(20px,5.6vw,26px);color:#fff}
-body.lyr-open .gp .sub{color:rgba(255,255,255,.72);margin:0 0 8px;font-size:12.5px}
-body.lyr-open .gp .seekrow{width:100%;color:rgba(255,255,255,.75)}
-body.lyr-open .gp .ctl{justify-content:space-between;margin:2px 0}
-body.lyr-open .gp .ic{color:#fff;width:42px;height:42px}
-body.lyr-open .gp .play{width:54px;height:54px}
-body.lyr-open .gp .volrow,.lyr-open .gp .xfn{display:none}
-body.lyr-open .gp input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#fff var(--p,0%),rgba(255,255,255,.3) var(--p,0%))}
-body.lyr-open .gp input[type=range]::-moz-range-progress{background:#fff}
-.lyr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 10px;border-bottom:1px solid rgba(255,255,255,.14)}
+.lyr-panel{position:fixed;inset:0;z-index:26;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 56px) 18px calc(env(safe-area-inset-bottom,0px) + 148px);background:radial-gradient(circle at 22% 16%,color-mix(in srgb,var(--accent) 30%,rgba(14,12,20,.92)),rgba(8,7,12,.97));-webkit-backdrop-filter:blur(44px) saturate(1.45);backdrop-filter:blur(44px) saturate(1.45);color:#fff;opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .28s ease,transform .38s var(--spring),visibility 0s .38s}
+body.lyr-open .lyr-panel{opacity:1;visibility:visible;transform:none;transition:opacity .28s ease,transform .38s var(--spring),visibility 0s}
+body.lyr-open .vis,body.lyr-open .anihint,body.lyr-open .gp{opacity:0;pointer-events:none;transition:opacity .22s ease}
+body.lyr-open .view{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:32;margin:0}
+body.lyr-open .npx{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:12px;z-index:32;color:#fff;background:rgba(0,0,0,.32);border-radius:50%;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body.lyr-open .mini,body.lyr-open .tabs{z-index:36}
+.lyr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 12px;border-bottom:1px solid rgba(255,255,255,.12)}
 .lyr-meta{min-width:0;text-align:left}
 .lyr-meta b{display:block;font:800 17px "Bricolage Grotesque",system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lyr-meta small{display:block;color:rgba(255,255,255,.68);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lyr-acts{display:flex;gap:7px;flex:none}
-.lyr-scroll{flex:1;overflow-y:auto;padding:24px 6px 210px;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(transparent,#000 10%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 10%,#000 84%,transparent)}
-.lyr-line{border:0;background:none;display:block;width:100%;text-align:left;padding:9px 6px;color:rgba(255,255,255,.36);font:800 clamp(22px,5.8vw,34px)/1.22 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.025em;cursor:pointer;transform-origin:left center;transition:color .35s ease,transform .42s var(--spring),filter .35s ease,opacity .35s ease;filter:blur(1.2px);opacity:.72}
-.lyr-line.plain{cursor:default;color:rgba(255,255,255,.84);filter:none;opacity:.92;font-weight:700;font-size:clamp(19px,4.8vw,25px)}
-.lyr-line.near{color:rgba(255,255,255,.64);filter:blur(.35px);opacity:.9}
-.lyr-line.past{color:rgba(255,255,255,.46);filter:blur(.4px);opacity:.8}
-.lyr-line.active{color:#fff;filter:none;opacity:1;transform:scale(1.045);text-shadow:0 0 26px color-mix(in srgb,var(--accent) 52%,rgba(255,255,255,.28))}
-@keyframes lyrPulse{0%,100%{transform:scale(1.045)}50%{transform:scale(1.062)}}
-.lyr-line.active.singing{animation:lyrPulse 2.4s ease-in-out infinite}
+.lyr-scroll{flex:1;overflow-y:auto;padding:28px 8px 180px;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 84%,transparent)}
+.lyr-line{border:0;background:none;display:block;width:100%;text-align:left;padding:10px 6px;color:rgba(255,255,255,.32);font:800 clamp(23px,6.1vw,36px)/1.2 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.028em;cursor:pointer;transform-origin:left center;transition:color .35s ease,transform .46s var(--spring),filter .35s ease,opacity .35s ease;filter:blur(1.4px);opacity:.66}
+.lyr-line.plain{cursor:default;color:rgba(255,255,255,.82);filter:none;opacity:.92;font-weight:700;font-size:clamp(19px,4.8vw,25px)}
+.lyr-line.near{color:rgba(255,255,255,.66);filter:blur(.35px);opacity:.9}
+.lyr-line.past{color:rgba(255,255,255,.42);filter:blur(.55px);opacity:.76}
+.lyr-line.active{color:#fff;filter:none;opacity:1;transform:translateX(4px) scale(1.045);text-shadow:0 0 28px color-mix(in srgb,var(--accent) 55%,rgba(255,255,255,.32))}
+@keyframes lyrPulse{0%,100%{transform:translateX(4px) scale(1.045)}50%{transform:translateX(6px) scale(1.066)}}
+.lyr-line.active.singing{animation:lyrPulse 2.3s ease-in-out infinite}
+.lyr-section{display:block;width:100%;text-align:left;padding:18px 6px 4px;color:rgba(255,255,255,.38);font:700 12px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;opacity:.75}
 .lyr-empty{text-align:center;padding:42px 14px;color:rgba(255,255,255,.76)}
 .lyr-empty p{margin:0 0 16px}
 .lyr-edit{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .lyr-edit textarea{width:100%;min-height:220px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:12px;font:400 13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
-.lyr-mini-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px 0;font-size:12px;color:rgba(255,255,255,.72)}
+.lyr-mini-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px 10px;font-size:12px;color:rgba(255,255,255,.72)}
 /* END_LYR_CSS */</style>
 </head>
 <body class="tab-home">
@@ -1135,26 +1127,33 @@ render();fit();restore().then(cloudInit);
 import("./holiday-fx.js").then(({ initHolidayFx }) => initHolidayFx()).catch(() => {});
 
 const lyrCache=new Map();
-let lyrCurId="",lyrCues=[],lyrPlain=false,lyrActive=-1,lyrUserScroll=0,lyrOpenFlag=false,lyrOffset=0;
+let lyrCurId="",lyrCues=[],lyrPlain=false,lyrActive=-1,lyrUserScroll=0,lyrOpenFlag=false,lyrOffset=0.45;
+const SECTION_RE=/^(?:\(?\s*(?:intro|outro|chorus|pre-?chorus|post-?chorus|verse(?:\s*\d+)?|bridge|hook|refrain|interlude|instrumental|solo|skit|cronus|kronos|prod\.?\s*by|beat)\s*\)?|\[\s*(?:intro|outro|chorus|verse|bridge|hook|cronus|kronos)[^\]]*\])$/i;
+function isSectionLabel(s){
+  const t=String(s||"").trim().replace(/^[:\-]+|[:\-]+$/g,"").trim();
+  if(!t)return false;
+  return SECTION_RE.test(t);
+}
 function parseLrc(raw){
   const lines=String(raw||"").split(/\r?\n/),cues=[];
   for(const line of lines){
     const tags=[...line.matchAll(/\[(\d+):(\d+(?:[.,]\d+)?)\]/g)];
     if(!tags.length)continue;
     const text=line.replace(/\[[^\]]+\]/g,"").trim();
+    const isSec=!text||isSectionLabel(text);
     for(const m of tags){
       const sec=(+m[1])*60+parseFloat(m[2].replace(",","."));
-      if(isFinite(sec))cues.push({t:sec,text:text||"♪"});
+      if(isFinite(sec))cues.push({t:sec,text:text||"♪",section:isSec});
     }
   }
   cues.sort((a,b)=>a.t-b.t);
   return cues;
 }
 function buildAutoSyncLrc(raw,dur){
-  const lines=String(raw||"").split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const lines=String(raw||"").split(/\r?\n/).map(s=>s.trim()).filter(Boolean).filter(s=>!isSectionLabel(s));
   if(!lines.length)return "";
   const total=isFinite(dur)&&dur>10?dur:180;
-  const start=Math.min(6,total*.04);
+  const start=Math.min(4,total*.03);
   const span=Math.max(12,total-start-4);
   const step=span/lines.length;
   return lines.map((line,i)=>{
@@ -1209,7 +1208,7 @@ function lyrRender(t,raw){
     sc.append(box);
     return;
   }
-  const cues=parseLrc(raw);
+  const cues=parseLrc(raw).filter(c=>!c.section);
   if(cues.length){
     lyrCues=cues;lyrPlain=false;
     cues.forEach((c,i)=>{
@@ -1231,8 +1230,13 @@ function lyrRender(t,raw){
     box.append(h("span","","Testo non sincronizzato"),syncBtn);
     sc.append(box);
     raw.split(/\r?\n/).forEach(line=>{
-      const d=h("div","lyr-line plain",line.trim()?line:" ");
-      sc.append(d);
+      const tr=line.trim();
+      if(!tr)return;
+      if(isSectionLabel(tr)){
+        sc.append(h("div","lyr-section",tr));
+        return;
+      }
+      sc.append(h("div","lyr-line plain",line));
     });
   }
 }
