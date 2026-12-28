@@ -342,12 +342,15 @@ body.lyr-open .view{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px)
 body.lyr-open .npx{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:12px;z-index:32;color:#fff;background:rgba(0,0,0,.32);border-radius:50%;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 body.lyr-open .mini,body.lyr-open .tabs{display:none!important}
 .lyr-panel{z-index:45!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)!important}
-.lyr-player{position:relative;z-index:2;margin-top:8px;padding:12px 14px 10px;border-radius:24px;background:rgba(16,14,24,.68);-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 32px rgba(0,0,0,.35)}
-.lyr-player .seekrow{width:100%;color:rgba(255,255,255,.78);margin-bottom:4px}
-.lyr-player .ctl{justify-content:space-between;margin:2px 0 0}
-.lyr-player .ic{color:#fff;width:42px;height:42px}
-.lyr-player .play,.lyr-player .play:hover{width:54px;height:54px}
-.lyr-player input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#fff var(--p,0%),rgba(255,255,255,.28) var(--p,0%))}
+.lyr-head-ctl{display:flex;align-items:center;gap:8px;width:100%;padding:2px 0 4px}
+.lyr-head-ctl .ic{color:#fff;width:36px;height:36px;flex:none}
+.lyr-head-ctl .ic svg{width:20px;height:20px}
+.lyr-head-ctl .lyr-play-btn{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;cursor:pointer;flex:none}
+.lyr-head-ctl .lyr-play-btn svg{width:19px;height:19px}
+.lyr-head-seek{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font-size:11.5px;color:rgba(255,255,255,.78);font-variant-numeric:tabular-nums}
+.lyr-head-seek input{flex:1;min-width:0;height:22px}
+.lyr-head-seek input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,#fff var(--p,0%),rgba(255,255,255,.28) var(--p,0%))}
+.lyr-head-seek input[type=range]::-webkit-slider-thumb{width:13px;height:13px;margin-top:-4.5px}
 .lyr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 10px;border-bottom:1px solid rgba(255,255,255,.14);flex-wrap:wrap}
 .lyr-meta{min-width:0;text-align:left;flex:1}
 .lyr-meta b{display:block;font:800 17px "Bricolage Grotesque",system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -509,6 +512,12 @@ body.lyr-open .mini,body.lyr-open .tabs{display:none!important}
       <button class="lyr-btn" id="lyrEditBtn">Modifica</button>
       <button class="lyr-btn" id="lyrClose" aria-label="Chiudi testi">✕</button>
     </div>
+    <div class="lyr-head-ctl" aria-label="Controlli riproduzione">
+      <button class="ic" id="lyrPrev" aria-label="Brano precedente"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zM20 6v12L9.5 12z"/></svg></button>
+      <button class="lyr-play-btn" id="lyrPlay" aria-label="Riproduci / pausa"><svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+      <button class="ic" id="lyrNext" aria-label="Brano successivo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM4 6l10.5 6L4 18z"/></svg></button>
+      <div class="lyr-head-seek"><span id="lyrT0">0:00</span><input id="lyrSeek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Posizione nel brano"><span id="lyrT1">0:00</span></div>
+    </div>
   </div>
   <div class="lyr-syncbar" id="lyrSyncBar" hidden>
     <span>Anticipo sync: <b id="lyrOffVal">+0.6s</b></span>
@@ -519,14 +528,7 @@ body.lyr-open .mini,body.lyr-open .tabs{display:none!important}
     </div>
   </div>
   <div class="lyr-scroll" id="lyrScroll"></div>
-  <div class="lyr-player" id="lyrPlayer" aria-label="Controlli riproduzione">
-    <div class="seekrow"><span id="lyrT0">0:00</span><input id="lyrSeek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Posizione nel brano"><span id="lyrT1">0:00</span></div>
-    <div class="ctl">
-      <button class="ic" id="lyrPrev" aria-label="Brano precedente"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zM20 6v12L9.5 12z"/></svg></button>
-      <button class="ic play" id="lyrPlay" aria-label="Riproduci / pausa"><svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
-      <button class="ic" id="lyrNext" aria-label="Brano successivo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM4 6l10.5 6L4 18z"/></svg></button>
-    </div>
-  </div>
+
   <input id="lyrFile" type="file" accept=".lrc,.txt,text/plain" hidden>
 </section>
 <div class="dlg" id="lyrDlg" hidden role="dialog" aria-modal="true" aria-labelledby="lyrDlgT">
