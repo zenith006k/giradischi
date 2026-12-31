@@ -380,10 +380,6 @@ body.lyr-open .mini,body.lyr-open .tabs{display:none!important}
 .lyr-edit textarea{width:100%;min-height:220px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:12px;font:400 13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
 .lyr-mini-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px 10px;font-size:12px;color:rgba(255,255,255,.78)}
 
-.eye-lid{position:absolute;border-radius:50%;pointer-events:none;opacity:0;transform:scaleY(0.04);transform-origin:center;transition:transform .11s cubic-bezier(.35,0,.65,1),opacity .1s ease;box-shadow:inset 0 0 10px rgba(0,0,0,.45)}
-.eye-lid.closed{opacity:.96;transform:scaleY(1)}
-.eye-lid.half{opacity:.62;transform:scaleY(0.55)}
-#eyeLayer{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 /* END_LYR_CSS */</style>
 </head>
 <body class="tab-home">
@@ -420,8 +416,7 @@ body.lyr-open .mini,body.lyr-open .tabs{display:none!important}
         <div id="artbox">
           <canvas id="gcv" width="768" height="768" aria-hidden="true"></canvas>
           <canvas class="acv" id="acv" width="768" height="768" role="img" aria-label="Copertina animata: tocca per animarla"></canvas>
-          <div id="eyeLayer" aria-hidden="true"></div>
-        </div>
+          </div>
         <video id="cvid" muted loop playsinline hidden></video>
       </div>
     </div>
@@ -1559,7 +1554,7 @@ function lyrSetOpen(v){
   document.body.classList.toggle("lyr-open",lyrOpenFlag);
   $("#lyrPanel").hidden=!lyrOpenFlag;
   $("#vl").setAttribute("aria-pressed",lyrOpenFlag);
-  if(lyrOpenFlag){lyrUserScroll=0;lyrLoadTrack(tracks[cur]);lyrUpdateBg(tracks[cur]);syncCoverEyelids();setTimeout(()=>{lyrSync(true);lyrStartLoop()},80)}
+  if(lyrOpenFlag){lyrUserScroll=0;lyrLoadTrack(tracks[cur]);lyrUpdateBg(tracks[cur]);setTimeout(()=>{lyrSync(true);lyrStartLoop()},80)}
   else{lyrStopLoop();}
 }
 function lyrOpenEditor(t){
